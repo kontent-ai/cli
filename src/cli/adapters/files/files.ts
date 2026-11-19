@@ -26,6 +26,10 @@ export type Files = Readonly<{
    * path stays a symlink: the write lands on its target, created when the link dangles.
    */
   writeTextAtomic: (filePath: string, text: string) => Promise<Result<void, string>>;
+  /** Creates the folder and any missing parents; an existing folder is fine. */
+  makeDir: (dir: string) => Promise<Result<void, string>>;
+  /** An already missing file counts as removed. A folder is never removed. */
+  removeFile: (filePath: string) => Promise<Result<void, string>>;
 }>;
 
 export const files: Files = {
@@ -35,6 +39,11 @@ export const files: Files = {
     tryAsync(async () => writeFile(filePath, text, "utf8"), errorMessage),
   writeTextAtomic: async (filePath, text) =>
     tryAsync(async () => writeAtomic(filePath, text), errorMessage),
+  makeDir: async (dir) =>
+    tryAsync(async () => {
+      await mkdir(dir, { recursive: true });
+    }, errorMessage),
+  removeFile: async (filePath) => tryAsync(async () => rm(filePath, { force: true }), errorMessage),
 };
 
 // Antivirus and indexers on Windows briefly lock a freshly written file; about 100 ms in total.
