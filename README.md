@@ -66,9 +66,12 @@ Each command supports `--help` for its own options.
 | [`kontent login`](src/cli/commands/login/README.md) | Authenticate with Kontent.ai via Auth0 device flow |
 | [`kontent logout`](src/cli/commands/logout/README.md) | Clear stored authentication tokens |
 | [`kontent mapi <endpoint>`](src/cli/commands/mapi/README.md) | Send an authenticated request to the Management API |
-| [`kontent model snapshot`](src/cli/commands/model/snapshot/README.md) | Save the environment's content model as JSON files, one per entity |
+| [`kontent model pull`](src/cli/commands/model/pull/README.md) | Pull the environment's content model into a folder of JSON files, one per entity |
 | [`kontent project sample bootstrap`](src/cli/commands/project/sample/bootstrap/README.md) | Clone a sample app for an environment and wire its .env |
 <!-- commands:end -->
+
+`kontent model pull` writes a content model folder. Its format, and how tools such as model
+generators read it, is in [CONTENT_MODEL.md](CONTENT_MODEL.md).
 
 ## Global options
 
