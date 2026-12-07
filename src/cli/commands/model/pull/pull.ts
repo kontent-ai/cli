@@ -2,18 +2,18 @@ import type { Argv } from "yargs";
 import type { LogOptions } from "../../../log.js";
 import type { RegisterCommand } from "../../../types/yargs.js";
 
-const defaultSnapshotPath = "./model-snapshot";
+const defaultContentModelPath = "./content-model";
 
-export const snapshotCommand = {
-  command: "snapshot",
-  describe: "Save the environment's content model as JSON files, one per entity",
+export const pullCommand = {
+  command: "pull",
+  describe: "Pull the environment's content model into a folder of JSON files, one per entity",
   builder: <T extends LogOptions>(b: Argv<T>) =>
     b
       .option("path", {
         type: "string",
-        default: defaultSnapshotPath,
+        default: defaultContentModelPath,
         describe:
-          "Folder for the snapshot. Created when missing; otherwise it must be empty or hold a previous snapshot",
+          "Folder for the content model. Created when missing; otherwise it must be empty or hold a previous pull",
       })
       .option("envId", {
         type: "string",
@@ -25,10 +25,13 @@ export const snapshotCommand = {
         describe:
           "Management API key. Falls back to the KONTENT_MAPI_KEY environment variable, then to the logged-in user's token",
       })
-      .example("$0 model snapshot", `Snapshot the default environment into ${defaultSnapshotPath}`)
       .example(
-        "$0 model snapshot --envId <id> --path content-model",
-        "Snapshot an environment into a folder of your choice",
+        "$0 model pull",
+        `Pull the default environment's content model into ${defaultContentModelPath}`,
+      )
+      .example(
+        "$0 model pull --envId <id> --path kontent/content-model",
+        "Pull an environment's content model into a folder of your choice",
       )
       .check((args) => (args.path.trim() === "" ? "--path must not be empty." : true))
       .check((args) => (args.envId?.trim() === "" ? "--envId must not be empty." : true))
@@ -37,11 +40,11 @@ export const snapshotCommand = {
 
 export const register: RegisterCommand = (sub, deps) =>
   sub.command({
-    command: snapshotCommand.command,
-    describe: snapshotCommand.describe,
-    builder: (b) => snapshotCommand.builder(b),
+    command: pullCommand.command,
+    describe: pullCommand.describe,
+    builder: (b) => pullCommand.builder(b),
     handler: async (args) => {
-      const { runSnapshot } = await import("./runSnapshot.js");
-      await runSnapshot(args, deps);
+      const { runPull } = await import("./runPull.js");
+      await runPull(args, deps);
     },
   });

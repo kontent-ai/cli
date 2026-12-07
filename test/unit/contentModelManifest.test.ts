@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { snapshotFileText } from "../../src/core/snapshot/fileText.js";
-import { buildSnapshotManifest, isSnapshotManifest } from "../../src/core/snapshot/manifest.js";
+import { contentModelFileText } from "../../src/core/contentModel/fileText.js";
+import {
+  buildContentModelManifest,
+  isContentModelManifest,
+} from "../../src/core/contentModel/manifest.js";
 
 const ENV_ID = "975bf280-fd91-488c-994c-2f04416e5ee3";
 
-describe("buildSnapshotManifest", () => {
+describe("buildContentModelManifest", () => {
   it("writes the manifest from the spec", () => {
-    expect(snapshotFileText(buildSnapshotManifest(ENV_ID))).toBe(
+    expect(contentModelFileText(buildContentModelManifest(ENV_ID))).toBe(
       [
         "{",
         '  "format_version": "1.0",',
@@ -27,7 +30,9 @@ describe("buildSnapshotManifest", () => {
     );
   });
 
-  it("writes a manifest the next run recognises as a previous snapshot", () => {
-    expect(isSnapshotManifest(snapshotFileText(buildSnapshotManifest(ENV_ID)))).toBe(true);
+  it("writes a manifest the next run recognises as a previous pull's folder", () => {
+    expect(isContentModelManifest(contentModelFileText(buildContentModelManifest(ENV_ID)))).toBe(
+      true,
+    );
   });
 });

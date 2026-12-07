@@ -1,6 +1,6 @@
 import type { JsonObject } from "@kontent-ai/core-sdk";
 import { describe, expect, it } from "vitest";
-import { withoutJsonParameters } from "../../src/core/snapshot/jsonParameters.js";
+import { withoutJsonParameters } from "../../src/core/contentModel/jsonParameters.js";
 
 const TEXT = { id: "e1", codename: "title", type: "text", name: "Title" };
 const CUSTOM = {

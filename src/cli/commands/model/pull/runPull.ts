@@ -1,6 +1,21 @@
 import { join } from "node:path";
 import type { JsonObject } from "@kontent-ai/core-sdk";
 import type { AuthError } from "../../../../core/auth/types.js";
+import {
+  buildContentModelFiles,
+  type ContentModelFilesError,
+  type FetchedKind,
+} from "../../../../core/contentModel/contentModelFiles.js";
+import { extractEntities } from "../../../../core/contentModel/entities.js";
+import { type ContentModelKind, contentModelKinds } from "../../../../core/contentModel/kinds.js";
+import { entityFolders, isEntityFile } from "../../../../core/contentModel/layout.js";
+import { manifestFileName } from "../../../../core/contentModel/manifest.js";
+import { decidePullTarget, type PullTarget } from "../../../../core/contentModel/target.js";
+import {
+  type ContentModelFiles,
+  planContentModelWrite,
+  type WritePlan,
+} from "../../../../core/contentModel/writePlan.js";
 import { decideEnvId, type ResolvedEnvId } from "../../../../core/environment/envId.js";
 import { mapiBaseUrl } from "../../../../core/kontentUrl/kontentUrl.js";
 import { isNone, isSome, none, type Option } from "../../../../core/lib/option.js";
@@ -8,21 +23,6 @@ import { err, isErr, map, ok, partition, type Result } from "../../../../core/li
 import { type AuthSource, decideMapiCredential } from "../../../../core/mapi/credential.js";
 import { resolveMapiEndpoint } from "../../../../core/mapi/endpoint.js";
 import { decideMapiNextPage } from "../../../../core/mapi/nextPage.js";
-import { extractEntities } from "../../../../core/snapshot/entities.js";
-import { type SnapshotKind, snapshotKinds } from "../../../../core/snapshot/kinds.js";
-import { entityFolders, isEntityFile } from "../../../../core/snapshot/layout.js";
-import { manifestFileName } from "../../../../core/snapshot/manifest.js";
-import {
-  buildSnapshotFiles,
-  type FetchedKind,
-  type SnapshotFilesError,
-} from "../../../../core/snapshot/snapshotFiles.js";
-import { decideSnapshotTarget, type SnapshotTarget } from "../../../../core/snapshot/target.js";
-import {
-  planSnapshotWrite,
-  type SnapshotFiles,
-  type WritePlan,
-} from "../../../../core/snapshot/writePlan.js";
 import { mapiToken } from "../../../adapters/auth/mapiToken.js";
 import { type Session, session } from "../../../adapters/auth/tokenAccess.js";
 import { type CliConfigStore, cliConfigStore } from "../../../adapters/config/cliConfig.js";
@@ -38,9 +38,9 @@ import {
   emitPassthroughOutput,
   usingStoredEnvironmentMessage,
 } from "../../shared/passthroughOutput.js";
-import { formatSnapshotOutput } from "./formatOutput.js";
+import { formatPullOutput } from "./formatOutput.js";
 
-export type SnapshotInput = Readonly<{
+export type PullInput = Readonly<{
   path: string;
   baseUrl: string;
   envId?: string | undefined;
@@ -48,7 +48,7 @@ export type SnapshotInput = Readonly<{
   envMapiKey?: string | undefined;
 }>;
 
-export type SnapshotEffects = Readonly<{
+export type PullEffects = Readonly<{
   logger: Logger;
   config: Pick<CliConfigStore, "read">;
   session: Session;
@@ -56,7 +56,7 @@ export type SnapshotEffects = Readonly<{
   files: Pick<Files, "entries" | "readText" | "writeText" | "makeDir" | "removeFile">;
 }>;
 
-export type SnapshotOutcome = Readonly<{
+export type PullOutcome = Readonly<{
   manifest: string;
   env: ResolvedEnvId;
   authSource: AuthSource;
@@ -66,7 +66,7 @@ export type SnapshotOutcome = Readonly<{
   omittedJsonParameters: number;
 }>;
 
-export type SnapshotError =
+export type PullError =
   | Readonly<{ kind: "missing-env-id" }>
   | Readonly<{ kind: "refused-target"; reason: "has-other-files" | "foreign-manifest" }>
   | Readonly<{ kind: "auth-failed"; error: AuthError }>
@@ -80,19 +80,19 @@ export type SnapshotError =
       env: ResolvedEnvId;
     }>
   | Readonly<{ kind: "unexpected-shape"; kindName: string }>
-  | SnapshotFilesError
+  | ContentModelFilesError
   | Readonly<{ kind: "files-failed"; message: string }>;
 
-const emptySnapshot: SnapshotFiles<Option<string>> = { manifest: none, files: [] };
+const emptyContentModel: ContentModelFiles<Option<string>> = { manifest: none, files: [] };
 
 /**
  * Fetches the whole content model before it touches the target, then writes only what
  * changed: an unchanged environment writes nothing.
  */
-export const snapshot = async (
-  effects: SnapshotEffects,
-  input: SnapshotInput,
-): Promise<Result<SnapshotOutcome, SnapshotError>> => {
+export const pull = async (
+  effects: PullEffects,
+  input: PullInput,
+): Promise<Result<PullOutcome, PullError>> => {
   const storedEnvId = input.envId === undefined ? (await effects.config.read()).envId : undefined;
   const env = decideEnvId({ envIdFromFlag: input.envId, storedEnvId });
   if (isNone(env)) {
@@ -106,7 +106,7 @@ export const snapshot = async (
   if (isErr(target)) {
     return target;
   }
-  const decision = decideSnapshotTarget(target.value);
+  const decision = decidePullTarget(target.value);
   if (decision.kind === "refuse") {
     return err({ kind: "refused-target", reason: decision.reason });
   }
@@ -128,27 +128,29 @@ export const snapshot = async (
     authSource: credential.source,
   };
   const fetched = partition(
-    await Promise.all(snapshotKinds.map(async (kind) => fetchKind(effects.mapi, kind, request))),
+    await Promise.all(
+      contentModelKinds.map(async (kind) => fetchKind(effects.mapi, kind, request)),
+    ),
   );
   const [fetchError] = fetched.errors;
   if (fetchError !== undefined) {
     return err(fetchError);
   }
 
-  const next = buildSnapshotFiles(env.value.envId, fetched.values);
+  const next = buildContentModelFiles(env.value.envId, fetched.values);
   if (isErr(next)) {
     return next;
   }
 
   const current =
     target.value.kind === "missing"
-      ? ok(emptySnapshot)
+      ? ok(emptyContentModel)
       : await readCurrentFiles(effects.files, input.path, target.value);
   if (isErr(current)) {
     return current;
   }
 
-  const plan = planSnapshotWrite(next.value, current.value);
+  const plan = planContentModelWrite(next.value, current.value);
   const applied = await applyPlan(effects.files, input.path, plan);
   if (isErr(applied)) {
     return applied;
@@ -166,18 +168,18 @@ export const snapshot = async (
   });
 };
 
-type SnapshotArgs = LogOptions &
+type PullArgs = LogOptions &
   Readonly<{
     path: string;
     envId?: string | undefined;
     mapiKey?: string | undefined;
   }>;
 
-export const runSnapshot = async (args: SnapshotArgs, deps: CommandDeps): Promise<void> => {
+export const runPull = async (args: PullArgs, deps: CommandDeps): Promise<void> => {
   const logger = createLoggerFromArgs(args);
-  const tracker = deps.telemetry.startCommandTracking("model snapshot", logger);
+  const tracker = deps.telemetry.startCommandTracking("model pull", logger);
 
-  const result = await snapshot(
+  const result = await pull(
     { logger, config: cliConfigStore, session, mapi: createRawClient({ logger }), files },
     {
       ...args,
@@ -186,13 +188,13 @@ export const runSnapshot = async (args: SnapshotArgs, deps: CommandDeps): Promis
     },
   );
 
-  emitPassthroughOutput(formatSnapshotOutput(result, args.path), logger, tracker);
+  emitPassthroughOutput(formatPullOutput(result, args.path), logger, tracker);
 };
 
 const readTarget = async (
-  fileAccess: SnapshotEffects["files"],
+  fileAccess: PullEffects["files"],
   root: string,
-): Promise<Result<SnapshotTarget, SnapshotError>> => {
+): Promise<Result<PullTarget, PullError>> => {
   const entries = await fileAccess.entries(root);
   if (isErr(entries)) {
     return err({ kind: "files-failed", message: entries.error });
@@ -217,10 +219,10 @@ type KindRequest = Readonly<{
 }>;
 
 const fetchKind = async (
-  mapi: SnapshotEffects["mapi"],
-  kind: SnapshotKind,
+  mapi: PullEffects["mapi"],
+  kind: ContentModelKind,
   request: KindRequest,
-): Promise<Result<FetchedKind, SnapshotError>> => {
+): Promise<Result<FetchedKind, PullError>> => {
   const url = resolveMapiEndpoint(kind.endpoint, {
     baseUrl: request.baseUrl,
     envId: request.env.envId,
@@ -268,10 +270,10 @@ const toRawNextPage = (token: Option<string>): RawNextPage =>
   isSome(token) ? { continuationToken: token.value } : {};
 
 const readCurrentFiles = async (
-  fileAccess: SnapshotEffects["files"],
+  fileAccess: PullEffects["files"],
   root: string,
-  target: Extract<SnapshotTarget, { kind: "folder" }>,
-): Promise<Result<SnapshotFiles<Option<string>>, SnapshotError>> => {
+  target: Extract<PullTarget, { kind: "folder" }>,
+): Promise<Result<ContentModelFiles<Option<string>>, PullError>> => {
   const listings = partition(
     await Promise.all(
       entityFolders
@@ -312,10 +314,10 @@ const readCurrentFiles = async (
 };
 
 const applyPlan = async (
-  fileAccess: SnapshotEffects["files"],
+  fileAccess: PullEffects["files"],
   root: string,
   plan: WritePlan,
-): Promise<Result<void, SnapshotError>> => {
+): Promise<Result<void, PullError>> => {
   if (isSome(plan.manifest)) {
     const madeRoot = await fileAccess.makeDir(root);
     const wroteManifest = isErr(madeRoot)

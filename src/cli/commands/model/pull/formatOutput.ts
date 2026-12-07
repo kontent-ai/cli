@@ -7,11 +7,11 @@ import {
   MISSING_ENV_ID_OUTPUT,
   type PassthroughOutput,
 } from "../../shared/passthroughOutput.js";
-import type { SnapshotError, SnapshotOutcome } from "./runSnapshot.js";
+import type { PullError, PullOutcome } from "./runPull.js";
 
 /** The manifest goes to stdout; what happened to the folder goes to stderr. */
-export const formatSnapshotOutput = (
-  result: Result<SnapshotOutcome, SnapshotError>,
+export const formatPullOutput = (
+  result: Result<PullOutcome, PullError>,
   path: string,
 ): PassthroughOutput =>
   isErr(result)
@@ -33,23 +33,23 @@ export const formatSnapshotOutput = (
         telemetry: { outcome: "succeed", properties: { "auth-source": result.value.authSource } },
       };
 
-const formatSummary = (outcome: SnapshotOutcome, path: string): string =>
+const formatSummary = (outcome: PullOutcome, path: string): string =>
   outcome.written === 0 && outcome.deleted === 0
-    ? `The snapshot of environment ${outcome.env.envId} in ${path} is up to date.`
-    : `Saved the snapshot of environment ${outcome.env.envId} to ${path}: ${outcome.written} written, ${outcome.deleted} deleted, ${outcome.unchanged} unchanged.`;
+    ? `The content model of environment ${outcome.env.envId} in ${path} is up to date.`
+    : `Pulled the content model of environment ${outcome.env.envId} into ${path}: ${outcome.written} written, ${outcome.deleted} deleted, ${outcome.unchanged} unchanged.`;
 
 const formatOmittedJsonParameters = (count: number): string =>
-  `Left out the json_parameters of ${count} custom ${count === 1 ? "element" : "elements"}: they can hold API keys, and a snapshot never contains them.`;
+  `Left out the json_parameters of ${count} custom ${count === 1 ? "element" : "elements"}: they can hold API keys, and the content model folder never contains them.`;
 
-const formatErrorOutput = (error: SnapshotError, path: string): PassthroughOutput =>
+const formatErrorOutput = (error: PullError, path: string): PassthroughOutput =>
   match(error)
     .with({ kind: "missing-env-id" }, () => MISSING_ENV_ID_OUTPUT)
     .with({ kind: "refused-target" }, ({ reason }) =>
       failedOutput(
         `refused-target:${reason}`,
         reason === "foreign-manifest"
-          ? `${path} has a manifest.json that isn't a snapshot's, so nothing was written. Pass --path with a new folder, an empty one, or a previous snapshot.`
-          : `${path} holds other files and isn't a snapshot, so nothing was written. Pass --path with a new folder, an empty one, or a previous snapshot.`,
+          ? `${path} has a manifest.json that isn't a content model manifest, so nothing was written. Pass --path with a new folder, an empty one, or one a previous pull wrote.`
+          : `${path} holds other files and isn't a content model folder, so nothing was written. Pass --path with a new folder, an empty one, or one a previous pull wrote.`,
       ),
     )
     .with({ kind: "auth-failed" }, ({ error: authError }) =>

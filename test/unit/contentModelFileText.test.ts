@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { snapshotFileText } from "../../src/core/snapshot/fileText.js";
+import { contentModelFileText } from "../../src/core/contentModel/fileText.js";
 
-describe("snapshotFileText", () => {
+describe("contentModelFileText", () => {
   it("indents by two spaces, uses \\n and ends with a newline", () => {
-    const text = snapshotFileText({
+    const text = contentModelFileText({
       id: "a1",
       codename: "article",
       elements: [{ type: "text" }],
@@ -32,13 +32,13 @@ describe("snapshotFileText", () => {
   it("keeps keys in the order the API sent them", () => {
     const entity = JSON.parse('{"name":"Article","id":"a1","codename":"article"}');
 
-    expect(snapshotFileText(entity)).toBe(
+    expect(contentModelFileText(entity)).toBe(
       ["{", '  "name": "Article",', '  "id": "a1",', '  "codename": "article"', "}", ""].join("\n"),
     );
   });
 
   it("writes non-ASCII characters as they are", () => {
-    expect(snapshotFileText({ codename: "French_–_Switzerland" })).toContain(
+    expect(contentModelFileText({ codename: "French_–_Switzerland" })).toContain(
       '"French_–_Switzerland"',
     );
   });
@@ -46,6 +46,8 @@ describe("snapshotFileText", () => {
   it("gives the same text for the same response on every run", () => {
     const response = '{"id":"a1","elements":[{"id":"e1","type":"text","name":"Title"}]}';
 
-    expect(snapshotFileText(JSON.parse(response))).toBe(snapshotFileText(JSON.parse(response)));
+    expect(contentModelFileText(JSON.parse(response))).toBe(
+      contentModelFileText(JSON.parse(response)),
+    );
   });
 });

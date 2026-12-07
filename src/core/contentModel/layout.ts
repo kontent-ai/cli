@@ -2,12 +2,12 @@ import type { JsonObject, JsonValue } from "@kontent-ai/core-sdk";
 import { match } from "ts-pattern";
 import { isGuid } from "../lib/guid.js";
 import { err, map, ok, type Result } from "../lib/result.js";
-import { type FileNaming, type StoredIn, snapshotKinds } from "./kinds.js";
+import { contentModelKinds, type FileNaming, type StoredIn } from "./kinds.js";
 
 export type EntityFileError = Readonly<{ kind: "no-safe-name" }>;
 
 /**
- * Where an entity's file goes, as path pieces under the snapshot folder: core can't join
+ * Where an entity's file goes, as path pieces under the content model folder: core can't join
  * paths. In a folder named by codename, an entity gets `<codename>.json` when the codename is
  * a safe file name everywhere; every other entity gets `<id>.json`.
  */
@@ -24,15 +24,15 @@ export const entityFilePath = (
     .exhaustive();
 
 /**
- * Whether a path under the snapshot folder is one a snapshot writes for its entities:
+ * Whether a path under the content model folder is one a pull writes for its entities:
  * `environment.json`, or a `*.json` directly inside a kind folder. The manifest is handled on
  * its own, and every other file belongs to someone else.
  */
 export const isEntityFile = (path: ReadonlyArray<string>): boolean =>
-  snapshotKinds.some(({ storedIn }) => isInStorage(storedIn, path));
+  contentModelKinds.some(({ storedIn }) => isInStorage(storedIn, path));
 
 /** The kind folders, where a target's existing entity files are listed. */
-export const entityFolders: ReadonlyArray<string> = snapshotKinds.flatMap(({ storedIn }) =>
+export const entityFolders: ReadonlyArray<string> = contentModelKinds.flatMap(({ storedIn }) =>
   storedIn.kind === "folder" ? [storedIn.name] : [],
 );
 

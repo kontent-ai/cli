@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { extractEntities } from "../../src/core/contentModel/entities.js";
 import { err, ok } from "../../src/core/lib/result.js";
-import { extractEntities } from "../../src/core/snapshot/entities.js";
 
 const ARTICLE = { id: "a1", name: "Article", codename: "article", elements: [] };
 const PAGE = { id: "p1", name: "Page", codename: "page", elements: [] };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { entityFilePath } from "../../src/core/contentModel/layout.js";
 import { err, ok } from "../../src/core/lib/result.js";
-import { entityFilePath } from "../../src/core/snapshot/layout.js";
 
 const ID = "6e3c0c8a-2d4b-4f53-9c1e-0a7b5d9e2f11";
 

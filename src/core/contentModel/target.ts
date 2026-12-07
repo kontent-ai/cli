@@ -1,29 +1,29 @@
 import { match } from "ts-pattern";
 import type { Option } from "../lib/option.js";
-import { isSnapshotManifest } from "./manifest.js";
+import { isContentModelManifest } from "./manifest.js";
 
-/** What the `--path` folder holds before a snapshot is written into it. */
-export type SnapshotTarget =
+/** What the `--path` folder holds before a pull writes into it. */
+export type PullTarget =
   | Readonly<{ kind: "missing" }>
   | Readonly<{ kind: "folder"; entries: ReadonlyArray<string>; manifestText: Option<string> }>;
 
-export type SnapshotTargetDecision =
+export type PullTargetDecision =
   | Readonly<{ kind: "create" }>
   | Readonly<{ kind: "update" }>
   | Readonly<{ kind: "refuse"; reason: "has-other-files" | "foreign-manifest" }>;
 
 /**
- * Writing a snapshot overwrites and deletes the snapshot's own files in the target, such as
+ * A pull overwrites and deletes the content model folder's own files in the target, such as
  * `manifest.json` or `types/*.json`, so only a folder that is missing, empty, or a previous
- * snapshot qualifies. A `manifest.json` proves a previous snapshot only when it is a snapshot
+ * pull qualifies. A `manifest.json` proves a previous pull only when it is a content model
  * manifest: a web app's `public/` folder has one too.
  */
-export const decideSnapshotTarget = (target: SnapshotTarget): SnapshotTargetDecision =>
+export const decidePullTarget = (target: PullTarget): PullTargetDecision =>
   match(target)
-    .returnType<SnapshotTargetDecision>()
+    .returnType<PullTargetDecision>()
     .with({ kind: "missing" }, () => ({ kind: "create" }))
     .with({ kind: "folder", manifestText: { kind: "some" } }, ({ manifestText }) =>
-      isSnapshotManifest(manifestText.value)
+      isContentModelManifest(manifestText.value)
         ? { kind: "update" }
         : { kind: "refuse", reason: "foreign-manifest" },
     )

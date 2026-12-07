@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { contentModelKinds } from "../../src/core/contentModel/kinds.js";
 import { map, ok } from "../../src/core/lib/result.js";
 import { resolveMapiEndpoint } from "../../src/core/mapi/endpoint.js";
-import { snapshotKinds } from "../../src/core/snapshot/kinds.js";
 
 const ENV_ID = "11111111-2222-3333-4444-555555555555";
 const ENV_URL = `https://manage.kontent.ai/v2/projects/${ENV_ID}`;
@@ -52,13 +52,13 @@ const expected = [
   },
 ] as const;
 
-describe("snapshotKinds", () => {
+describe("contentModelKinds", () => {
   it("lists the seven kinds in manifest order", () => {
-    expect(snapshotKinds.map((kind) => kind.name)).toEqual(expected.map((kind) => kind.name));
+    expect(contentModelKinds.map((kind) => kind.name)).toEqual(expected.map((kind) => kind.name));
   });
 
   it.each(expected)("$name", ({ name, url, response, storedIn }) => {
-    const kind = snapshotKinds.find((k) => k.name === name);
+    const kind = contentModelKinds.find((k) => k.name === name);
 
     expect(kind?.response).toEqual(response);
     expect(kind?.storedIn).toEqual(storedIn);

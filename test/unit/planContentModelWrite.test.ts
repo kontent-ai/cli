@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { planContentModelWrite } from "../../src/core/contentModel/writePlan.js";
 import { none, some } from "../../src/core/lib/option.js";
-import { planSnapshotWrite } from "../../src/core/snapshot/writePlan.js";
 
 const MANIFEST = '{\n  "format_version": "1.0",\n  "environment_id": "env-a"\n}\n';
 const OTHER_MANIFEST = '{\n  "format_version": "1.0",\n  "environment_id": "env-b"\n}\n';
@@ -13,10 +13,10 @@ const withCrlf = (text: string): string => text.replaceAll("\n", "\r\n");
 
 const NOTHING = { manifest: none, writes: [], deletes: [] };
 
-describe("planSnapshotWrite", () => {
+describe("planContentModelWrite", () => {
   it.each([
     {
-      name: "writes nothing for an unchanged snapshot",
+      name: "writes nothing for an unchanged content model",
       next: { manifest: MANIFEST, files: [ENVIRONMENT, ARTICLE] },
       current: { manifest: some(MANIFEST), files: [ENVIRONMENT, ARTICLE] },
       expected: NOTHING,
@@ -89,6 +89,6 @@ describe("planSnapshotWrite", () => {
       expected: NOTHING,
     },
   ])("$name", ({ next, current, expected }) => {
-    expect(planSnapshotWrite(next, current)).toEqual(expected);
+    expect(planContentModelWrite(next, current)).toEqual(expected);
   });
 });

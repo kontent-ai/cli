@@ -1,9 +1,9 @@
 import chalk from "chalk";
 
 import type { RegisterCommand } from "../../types/yargs.js";
-import { register as registerSnapshot } from "./snapshot/snapshot.js";
+import { register as registerPull } from "./pull/pull.js";
 
-const subcommandsToRegister: ReadonlyArray<RegisterCommand> = [registerSnapshot];
+const subcommandsToRegister: ReadonlyArray<RegisterCommand> = [registerPull];
 
 export const register: RegisterCommand = (y, deps) =>
   y.command({

@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { decidePullTarget } from "../../src/core/contentModel/target.js";
 import { none, some } from "../../src/core/lib/option.js";
-import { decideSnapshotTarget } from "../../src/core/snapshot/target.js";
 
-const SNAPSHOT_MANIFEST = JSON.stringify({
+const CONTENT_MODEL_MANIFEST = JSON.stringify({
   format_version: "1.0",
   environment_id: "11111111-2222-3333-4444-555555555555",
   management_api_version: "v2",
   kinds: ["types", "snippets"],
 });
 
-const SNAPSHOT_ENTRIES = ["manifest.json", "environment.json", "types", "snippets"];
+const CONTENT_MODEL_ENTRIES = ["manifest.json", "environment.json", "types", "snippets"];
 
-describe("decideSnapshotTarget", () => {
+describe("decidePullTarget", () => {
   it.each([
     {
       name: "creates a missing folder",
@@ -24,16 +24,20 @@ describe("decideSnapshotTarget", () => {
       expected: { kind: "update" },
     },
     {
-      name: "updates a previous snapshot",
-      target: { kind: "folder", entries: SNAPSHOT_ENTRIES, manifestText: some(SNAPSHOT_MANIFEST) },
+      name: "updates a previous pull's folder",
+      target: {
+        kind: "folder",
+        entries: CONTENT_MODEL_ENTRIES,
+        manifestText: some(CONTENT_MODEL_MANIFEST),
+      },
       expected: { kind: "update" },
     },
     {
-      name: "updates a previous snapshot with files someone added to it",
+      name: "updates a previous pull's folder with files someone added to it",
       target: {
         kind: "folder",
-        entries: [...SNAPSHOT_ENTRIES, "notes.md"],
-        manifestText: some(SNAPSHOT_MANIFEST),
+        entries: [...CONTENT_MODEL_ENTRIES, "notes.md"],
+        manifestText: some(CONTENT_MODEL_MANIFEST),
       },
       expected: { kind: "update" },
     },
@@ -57,7 +61,7 @@ describe("decideSnapshotTarget", () => {
       expected: { kind: "refuse", reason: "foreign-manifest" },
     },
     {
-      name: "refuses a manifest.json missing one of the snapshot fields",
+      name: "refuses a manifest.json missing one of the content model manifest fields",
       target: {
         kind: "folder",
         entries: ["manifest.json"],
@@ -71,6 +75,6 @@ describe("decideSnapshotTarget", () => {
       expected: { kind: "refuse", reason: "foreign-manifest" },
     },
   ] as const)("$name", ({ target, expected }) => {
-    expect(decideSnapshotTarget(target)).toEqual(expected);
+    expect(decidePullTarget(target)).toEqual(expected);
   });
 });

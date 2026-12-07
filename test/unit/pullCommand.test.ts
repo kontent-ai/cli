@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import yargs from "yargs";
-import { snapshotCommand } from "../../src/cli/commands/model/snapshot/snapshot.js";
+import { pullCommand } from "../../src/cli/commands/model/pull/pull.js";
 import { addLogLevelOptions } from "../../src/cli/log.js";
 
 const ENV_ID = "11111111-2222-3333-4444-555555555555";
@@ -15,9 +15,9 @@ const parse = async (
   try {
     await addLogLevelOptions(yargs([...argv]))
       .command({
-        command: snapshotCommand.command,
-        describe: snapshotCommand.describe,
-        builder: (b) => snapshotCommand.builder(b),
+        command: pullCommand.command,
+        describe: pullCommand.describe,
+        builder: (b) => pullCommand.builder(b),
         handler: (args) => {
           parsed = args;
         },
@@ -32,17 +32,17 @@ const parse = async (
   }
 };
 
-describe("kontent model snapshot argument parsing", () => {
-  it("defaults the folder to ./model-snapshot", async () => {
-    const { parsed, failure } = await parse(["snapshot"]);
+describe("kontent model pull argument parsing", () => {
+  it("defaults the folder to ./content-model", async () => {
+    const { parsed, failure } = await parse(["pull"]);
 
     expect(failure).toBeUndefined();
-    expect(parsed?.path).toBe("./model-snapshot");
+    expect(parsed?.path).toBe("./content-model");
   });
 
   it("takes the folder, the environment and the key from the flags", async () => {
     const { parsed, failure } = await parse([
-      "snapshot",
+      "pull",
       "--path",
       "content-model",
       "--envId",
@@ -60,14 +60,14 @@ describe("kontent model snapshot argument parsing", () => {
     { flag: "--envId", message: "--envId must not be empty." },
     { flag: "--mapiKey", message: "--mapiKey must not be empty." },
   ])("rejects an empty $flag", async ({ flag, message }) => {
-    const { parsed, failure } = await parse(["snapshot", flag, " "]);
+    const { parsed, failure } = await parse(["pull", flag, " "]);
 
     expect(parsed).toBeUndefined();
     expect(failure).toBe(message);
   });
 
   it("rejects an unknown flag", async () => {
-    const { parsed, failure } = await parse(["snapshot", "--include"]);
+    const { parsed, failure } = await parse(["pull", "--include"]);
 
     expect(parsed).toBeUndefined();
     expect(failure).toContain("Unknown argument");

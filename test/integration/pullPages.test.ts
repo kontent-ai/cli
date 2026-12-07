@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { files } from "../../src/cli/adapters/files/files.js";
 import { createRawClient } from "../../src/cli/adapters/http/rawClient.js";
-import { snapshot } from "../../src/cli/commands/model/snapshot/runSnapshot.js";
+import { pull } from "../../src/cli/commands/model/pull/runPull.js";
 import { createLogger } from "../../src/cli/log.js";
 import { err } from "../../src/core/lib/result.js";
 import { assertOk } from "../helpers/assertResult.js";
@@ -62,11 +62,11 @@ const routes: ReadonlyArray<HttpRoute> = [
   },
 ];
 
-describe("snapshot over HTTP", () => {
+describe("pull over HTTP", () => {
   let tempDir: string;
 
   beforeAll(async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "kontent-snapshot-"));
+    tempDir = await mkdtemp(join(tmpdir(), "kontent-pull-"));
   });
 
   afterAll(async () => {
@@ -76,9 +76,9 @@ describe("snapshot over HTTP", () => {
   it("writes every page of a paged kind and sends the continuation token back", async () => {
     const { adapter, requests } = httpTestAdapter(routes);
     const logger = createLogger("none");
-    const path = join(tempDir, "model-snapshot");
+    const path = join(tempDir, "content-model");
 
-    const result = await snapshot(
+    const result = await pull(
       {
         logger,
         config: { read: () => Promise.resolve({}) },

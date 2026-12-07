@@ -10,12 +10,12 @@ export type ResponseShape =
  */
 export type FileNaming = "codename" | "id";
 
-/** Where a kind's entities go in the snapshot folder. */
+/** Where a kind's entities go in the content model folder. */
 export type StoredIn =
   | Readonly<{ kind: "file"; name: string }>
   | Readonly<{ kind: "folder"; name: string; namedBy: FileNaming }>;
 
-export type SnapshotKind = Readonly<{
+export type ContentModelKind = Readonly<{
   name: string;
   /** In `kontent mapi` form, resolved with `resolveMapiEndpoint`. */
   endpoint: string;
@@ -24,7 +24,7 @@ export type SnapshotKind = Readonly<{
 }>;
 
 /** The kinds of format version 1, in the order the manifest lists them. */
-export const snapshotKinds = [
+export const contentModelKinds = [
   {
     name: "environment",
     endpoint: "projects/{environment_id}",
@@ -67,4 +67,4 @@ export const snapshotKinds = [
     response: { kind: "array" },
     storedIn: { kind: "folder", name: "workflows", namedBy: "codename" },
   },
-] as const satisfies ReadonlyArray<SnapshotKind>;
+] as const satisfies ReadonlyArray<ContentModelKind>;

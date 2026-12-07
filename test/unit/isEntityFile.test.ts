@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEntityFile } from "../../src/core/snapshot/layout.js";
+import { isEntityFile } from "../../src/core/contentModel/layout.js";
 
 describe("isEntityFile", () => {
   it.each([

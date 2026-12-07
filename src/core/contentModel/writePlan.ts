@@ -1,21 +1,21 @@
 import { isSome, none, type Option, some } from "../lib/option.js";
 import { isEntityFile } from "./layout.js";
 
-export type SnapshotFile = Readonly<{ path: ReadonlyArray<string>; text: string }>;
+export type ContentModelFile = Readonly<{ path: ReadonlyArray<string>; text: string }>;
 
-export type SnapshotFiles<Manifest> = Readonly<{
+export type ContentModelFiles<Manifest> = Readonly<{
   manifest: Manifest;
-  files: ReadonlyArray<SnapshotFile>;
+  files: ReadonlyArray<ContentModelFile>;
 }>;
 
 export type WritePlan = Readonly<{
   /**
    * The new `manifest.json` text, written before anything else: an interrupted run then still
-   * leaves a folder the next run recognises as a snapshot.
+   * leaves a folder the next run recognises as a content model folder.
    */
   manifest: Option<string>;
   /** Independent of each other, so they can be applied in parallel. */
-  writes: ReadonlyArray<SnapshotFile>;
+  writes: ReadonlyArray<ContentModelFile>;
   deletes: ReadonlyArray<ReadonlyArray<string>>;
 }>;
 
@@ -24,9 +24,9 @@ export type WritePlan = Readonly<{
  * build tools that compare timestamps see no change. A file that isn't an entity file is never
  * deleted, whatever the caller passes in.
  */
-export const planSnapshotWrite = (
-  next: SnapshotFiles<string>,
-  current: SnapshotFiles<Option<string>>,
+export const planContentModelWrite = (
+  next: ContentModelFiles<string>,
+  current: ContentModelFiles<Option<string>>,
 ): WritePlan => {
   const currentFiles = current.files.filter((file) => isEntityFile(file.path));
   const currentTexts = new Map(currentFiles.map((file) => [pathKey(file.path), file.text]));

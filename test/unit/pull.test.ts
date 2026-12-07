@@ -2,20 +2,20 @@ import { basename, dirname, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { RawResponse } from "../../src/cli/adapters/http/rawClient.js";
 import {
-  type SnapshotEffects,
-  type SnapshotInput,
-  snapshot,
-} from "../../src/cli/commands/model/snapshot/runSnapshot.js";
+  type PullEffects,
+  type PullInput,
+  pull,
+} from "../../src/cli/commands/model/pull/runPull.js";
 import type { Logger } from "../../src/cli/log.js";
+import { contentModelFileText } from "../../src/core/contentModel/fileText.js";
+import { buildContentModelManifest } from "../../src/core/contentModel/manifest.js";
 import { fromNullable, none, some } from "../../src/core/lib/option.js";
 import { err, ok } from "../../src/core/lib/result.js";
-import { snapshotFileText } from "../../src/core/snapshot/fileText.js";
-import { buildSnapshotManifest } from "../../src/core/snapshot/manifest.js";
 import { assertOk } from "../helpers/assertResult.js";
 
 const ENV_ID = "11111111-2222-3333-4444-555555555555";
 const LANGUAGE_ID = "6e3c0c8a-2d4b-4f53-9c1e-0a7b5d9e2f11";
-const ROOT = "snapshot";
+const ROOT = "content-model";
 const LAST_PAGE = { continuation_token: null, next_page: null };
 
 const ENVIRONMENT = { id: ENV_ID, name: "Site", environment: "Production", is_production: true };
@@ -88,7 +88,7 @@ const memoryFiles = (initial: Readonly<Record<string, string>>) => {
       texts.delete(path);
       return Promise.resolve(ok(undefined));
     }),
-  } satisfies SnapshotEffects["files"];
+  } satisfies PullEffects["files"];
 
   const read = (path: string) => texts.get(join(ROOT, path));
   return { fileAccess, read, paths: () => [...texts.keys()].sort() };
@@ -106,51 +106,51 @@ const fakeEffects = (
     session: { tokens: vi.fn(() => Promise.resolve(ok({ accessToken: "login-token" }))) },
     mapi: fakeMapi(options.pages ?? DEFAULT_PAGES),
     files: fs.fileAccess,
-  } satisfies SnapshotEffects;
+  } satisfies PullEffects;
   return { effects, fs };
 };
 
-const input = (overrides: Partial<SnapshotInput> = {}): SnapshotInput => ({
+const input = (overrides: Partial<PullInput> = {}): PullInput => ({
   path: ROOT,
   baseUrl: "https://manage.test/v2",
   envId: ENV_ID,
   ...overrides,
 });
 
-const MANIFEST = snapshotFileText(buildSnapshotManifest(ENV_ID));
+const MANIFEST = contentModelFileText(buildContentModelManifest(ENV_ID));
 
-/** What a first run against DEFAULT_PAGES writes, relative to the snapshot folder. */
-const FULL_SNAPSHOT = {
+/** What a first run against DEFAULT_PAGES writes, relative to the content model folder. */
+const FULL_CONTENT_MODEL = {
   "manifest.json": MANIFEST,
-  "environment.json": snapshotFileText(ENVIRONMENT),
-  "types/article.json": snapshotFileText(ARTICLE),
-  [`languages/${LANGUAGE_ID}.json`]: snapshotFileText(LANGUAGE),
-  "collections/default.json": snapshotFileText(COLLECTION),
-  "workflows/default.json": snapshotFileText(WORKFLOW),
+  "environment.json": contentModelFileText(ENVIRONMENT),
+  "types/article.json": contentModelFileText(ARTICLE),
+  [`languages/${LANGUAGE_ID}.json`]: contentModelFileText(LANGUAGE),
+  "collections/default.json": contentModelFileText(COLLECTION),
+  "workflows/default.json": contentModelFileText(WORKFLOW),
 };
 
-describe("snapshot", () => {
-  it("writes a whole snapshot into a missing folder, the manifest first", async () => {
+describe("pull", () => {
+  it("writes a whole content model into a missing folder, the manifest first", async () => {
     const { effects, fs } = fakeEffects();
 
-    const result = await snapshot(effects, input());
+    const result = await pull(effects, input());
 
     assertOk(result);
     expect(result.value).toMatchObject({ manifest: MANIFEST, written: 6, deleted: 0 });
     expect(fs.paths()).toEqual(
-      Object.keys(FULL_SNAPSHOT)
+      Object.keys(FULL_CONTENT_MODEL)
         .map((p) => join(ROOT, p))
         .sort(),
     );
-    expect(fs.read("types/article.json")).toBe(snapshotFileText(ARTICLE));
+    expect(fs.read("types/article.json")).toBe(contentModelFileText(ARTICLE));
     expect(effects.files.writeText.mock.calls[0]?.[0]).toBe(join(ROOT, "manifest.json"));
     expect(effects.mapi.pages.mock.calls.every(([, token]) => token === "login-token")).toBe(true);
   });
 
   it("writes nothing when the environment didn't change", async () => {
-    const { effects } = fakeEffects({ files: FULL_SNAPSHOT });
+    const { effects } = fakeEffects({ files: FULL_CONTENT_MODEL });
 
-    const result = await snapshot(effects, input());
+    const result = await pull(effects, input());
 
     assertOk(result);
     expect(result.value).toMatchObject({ written: 0, deleted: 0, unchanged: 6 });
@@ -168,10 +168,10 @@ describe("snapshot", () => {
         ]),
       ],
     };
-    const trimmedArticle = snapshotFileText({ ...ARTICLE, elements: [picker] });
+    const trimmedArticle = contentModelFileText({ ...ARTICLE, elements: [picker] });
     const first = fakeEffects({ pages });
 
-    const firstResult = await snapshot(first.effects, input());
+    const firstResult = await pull(first.effects, input());
 
     assertOk(firstResult);
     expect(firstResult.value.omittedJsonParameters).toBe(1);
@@ -179,10 +179,10 @@ describe("snapshot", () => {
 
     const second = fakeEffects({
       pages,
-      files: { ...FULL_SNAPSHOT, "types/article.json": trimmedArticle },
+      files: { ...FULL_CONTENT_MODEL, "types/article.json": trimmedArticle },
     });
 
-    const secondResult = await snapshot(second.effects, input());
+    const secondResult = await pull(second.effects, input());
 
     assertOk(secondResult);
     expect(secondResult.value).toMatchObject({ written: 0, deleted: 0, omittedJsonParameters: 1 });
@@ -192,26 +192,26 @@ describe("snapshot", () => {
   it("writes a changed file and removes the file of a deleted entity", async () => {
     const { effects, fs } = fakeEffects({
       files: {
-        ...FULL_SNAPSHOT,
-        "types/article.json": snapshotFileText({ ...ARTICLE, name: "Old name" }),
-        "types/page.json": snapshotFileText(PAGE),
+        ...FULL_CONTENT_MODEL,
+        "types/article.json": contentModelFileText({ ...ARTICLE, name: "Old name" }),
+        "types/page.json": contentModelFileText(PAGE),
       },
     });
 
-    const result = await snapshot(effects, input());
+    const result = await pull(effects, input());
 
     assertOk(result);
     expect(result.value).toMatchObject({ written: 1, deleted: 1 });
-    expect(fs.read("types/article.json")).toBe(snapshotFileText(ARTICLE));
+    expect(fs.read("types/article.json")).toBe(contentModelFileText(ARTICLE));
     expect(fs.read("types/page.json")).toBeUndefined();
   });
 
-  it("leaves files that aren't snapshot files alone", async () => {
+  it("leaves files that aren't content model files alone", async () => {
     const { effects, fs } = fakeEffects({
-      files: { ...FULL_SNAPSHOT, "notes.md": "notes", "types/readme.txt": "readme" },
+      files: { ...FULL_CONTENT_MODEL, "notes.md": "notes", "types/readme.txt": "readme" },
     });
 
-    assertOk(await snapshot(effects, input()));
+    assertOk(await pull(effects, input()));
     expect(fs.read("notes.md")).toBe("notes");
     expect(fs.read("types/readme.txt")).toBe("readme");
   });
@@ -227,18 +227,18 @@ describe("snapshot", () => {
       },
     });
 
-    assertOk(await snapshot(effects, input()));
-    expect(fs.read("types/article.json")).toBe(snapshotFileText(ARTICLE));
-    expect(fs.read("types/page.json")).toBe(snapshotFileText(PAGE));
+    assertOk(await pull(effects, input()));
+    expect(fs.read("types/article.json")).toBe(contentModelFileText(ARTICLE));
+    expect(fs.read("types/page.json")).toBe(contentModelFileText(PAGE));
   });
 
   it("writes and deletes nothing when one request fails", async () => {
     const { effects } = fakeEffects({
-      files: { ...FULL_SNAPSHOT, "types/page.json": snapshotFileText(PAGE) },
+      files: { ...FULL_CONTENT_MODEL, "types/page.json": contentModelFileText(PAGE) },
       pages: { ...DEFAULT_PAGES, workflows: [response({ message: "Forbidden" }, 403)] },
     });
 
-    const result = await snapshot(effects, input());
+    const result = await pull(effects, input());
 
     expect(result).toMatchObject(err({ kind: "http-failure", kindName: "workflows", status: 403 }));
     expect(effects.files.writeText).not.toHaveBeenCalled();
@@ -248,16 +248,16 @@ describe("snapshot", () => {
   it("writes and deletes nothing on a transport failure", async () => {
     const { effects } = fakeEffects({ pages: { ...DEFAULT_PAGES, types: ["socket hang up"] } });
 
-    const result = await snapshot(effects, input());
+    const result = await pull(effects, input());
 
     expect(result).toMatchObject(err({ kind: "transport", kindName: "types" }));
     expect(effects.files.writeText).not.toHaveBeenCalled();
   });
 
-  it("refuses a folder that isn't a snapshot without fetching anything", async () => {
+  it("refuses a folder that isn't a content model folder without fetching anything", async () => {
     const { effects } = fakeEffects({ files: { "package.json": "{}" } });
 
-    const result = await snapshot(effects, input());
+    const result = await pull(effects, input());
 
     expect(result).toEqual(err({ kind: "refused-target", reason: "has-other-files" }));
     expect(effects.mapi.pages).not.toHaveBeenCalled();
@@ -267,7 +267,7 @@ describe("snapshot", () => {
   it("fetches nothing without an environment", async () => {
     const { effects } = fakeEffects();
 
-    const result = await snapshot(effects, input({ envId: undefined }));
+    const result = await pull(effects, input({ envId: undefined }));
 
     expect(result).toEqual(err({ kind: "missing-env-id" }));
     expect(effects.mapi.pages).not.toHaveBeenCalled();
@@ -276,7 +276,7 @@ describe("snapshot", () => {
   it("uses a supplied key without touching the login session", async () => {
     const { effects } = fakeEffects();
 
-    const result = await snapshot(effects, input({ mapiKey: "secret" }));
+    const result = await pull(effects, input({ mapiKey: "secret" }));
 
     assertOk(result);
     expect(result.value.authSource).toBe("mapi-key");

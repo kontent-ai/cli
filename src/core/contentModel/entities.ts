@@ -8,7 +8,7 @@ export type EntitiesError = Readonly<{ kind: "unexpected-shape" }>;
 
 /**
  * The entities in one response page, as the API sent them. They are checked, not parsed:
- * a schema's output would drop unknown fields and reorder keys, and the snapshot keeps both.
+ * a schema's output would drop unknown fields and reorder keys, and the folder keeps both.
  */
 export const extractEntities = (
   shape: ResponseShape,

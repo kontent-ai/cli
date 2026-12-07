@@ -42,11 +42,11 @@ describe("files", () => {
   });
 
   it("creates a folder with its missing parents, and accepts one that exists", async () => {
-    const dir = join(tempDir, "snapshot", "types");
+    const dir = join(tempDir, "content-model", "types");
 
     expect(await files.makeDir(dir)).toEqual(ok(undefined));
     expect(await files.makeDir(dir)).toEqual(ok(undefined));
-    expect(await readdir(join(tempDir, "snapshot"))).toEqual(["types"]);
+    expect(await readdir(join(tempDir, "content-model"))).toEqual(["types"]);
   });
 
   it("writes text as UTF-8 without a BOM and with the line endings it was given", async () => {
