@@ -40,6 +40,9 @@ calling the API, so they need no key. The format is described in
 Commit the folder next to the generated models. A content model change then shows
 up in review as a diff, and CI can regenerate models without credentials.
 
+The command only reads from Kontent.ai. To apply a content model to another
+environment, use `sync run` in [data-ops](https://github.com/kontent-ai/data-ops).
+
 ## What the command writes
 
 - Everything is fetched before the folder is touched. A failed request leaves the

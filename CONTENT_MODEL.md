@@ -174,4 +174,4 @@ Neither tool reads or writes the other's folder: `kontent model pull` refuses a 
 - [ ] CLI owner
 - [ ] .NET model generator owner
 - [ ] JS model generator maintainer
-- [ ] data-ops owner (the naming and the reserved `kontent model push`)
+- [ ] data-ops owner (the naming)
