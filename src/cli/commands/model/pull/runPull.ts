@@ -16,7 +16,7 @@ import {
   planContentModelWrite,
   type WritePlan,
 } from "../../../../core/contentModel/writePlan.js";
-import { decideEnvId, type ResolvedEnvId } from "../../../../core/environment/envId.js";
+import type { ResolvedEnvId } from "../../../../core/environment/envId.js";
 import { mapiBaseUrl } from "../../../../core/kontentUrl/kontentUrl.js";
 import { isNone, isSome, none, type Option } from "../../../../core/lib/option.js";
 import { err, isErr, map, ok, partition, type Result } from "../../../../core/lib/result.js";
@@ -24,20 +24,19 @@ import { type AuthSource, decideMapiCredential } from "../../../../core/mapi/cre
 import { resolveMapiEndpoint } from "../../../../core/mapi/endpoint.js";
 import { decideMapiNextPage } from "../../../../core/mapi/nextPage.js";
 import { mapiToken } from "../../../adapters/auth/mapiToken.js";
-import { type Session, session } from "../../../adapters/auth/tokenAccess.js";
-import { type CliConfigStore, cliConfigStore } from "../../../adapters/config/cliConfig.js";
+import { createSession, type Session } from "../../../adapters/auth/tokenAccess.js";
+import type { CliConfigStore } from "../../../adapters/config/cliConfig.js";
 import { type Files, files } from "../../../adapters/files/files.js";
 import {
   createRawClient,
   type RawClient,
   type RawNextPage,
 } from "../../../adapters/http/rawClient.js";
-import { createLoggerFromArgs, type Logger, type LogOptions } from "../../../log.js";
+import type { Logger, LogOptions } from "../../../log.js";
 import type { CommandDeps } from "../../../types/yargs.js";
-import {
-  emitPassthroughOutput,
-  usingStoredEnvironmentMessage,
-} from "../../shared/passthroughOutput.js";
+import type { CommandOutcome } from "../../shared/commandOutcome.js";
+import { emitPassthroughOutput } from "../../shared/passthroughOutput.js";
+import { type EnvIdError, resolveEnvId } from "../../shared/resolveEnvId.js";
 import { formatPullOutput } from "./formatOutput.js";
 
 export type PullInput = Readonly<{
@@ -70,7 +69,7 @@ export type PullOutcome = Readonly<{
 }>;
 
 export type PullError =
-  | Readonly<{ kind: "missing-env-id" }>
+  | EnvIdError
   | Readonly<{ kind: "refused-target"; reason: "has-other-files" | "foreign-manifest" }>
   | Readonly<{ kind: "other-environment"; folderEnvId: string; envId: string }>
   | Readonly<{ kind: "auth-failed"; error: AuthError }>
@@ -103,13 +102,9 @@ export const pull = async (
   effects: PullEffects,
   input: PullInput,
 ): Promise<Result<PullOutcome, PullError>> => {
-  const storedEnvId = input.envId === undefined ? (await effects.config.read()).envId : undefined;
-  const env = decideEnvId({ envIdFromFlag: input.envId, storedEnvId });
-  if (isNone(env)) {
-    return err({ kind: "missing-env-id" });
-  }
-  if (env.value.source === "stored") {
-    effects.logger.info("standard", usingStoredEnvironmentMessage(env.value.envId));
+  const env = await resolveEnvId(effects, input.envId);
+  if (isErr(env)) {
+    return env;
   }
 
   const target = await readTarget(effects.files, input.path);
@@ -211,12 +206,19 @@ type PullArgs = LogOptions &
     replaceEnvironment: boolean;
   }>;
 
-export const runPull = async (args: PullArgs, deps: CommandDeps): Promise<void> => {
-  const logger = createLoggerFromArgs(args);
-  const tracker = deps.telemetry.startCommandTracking("model pull", logger);
-
+export const runPull = async (
+  args: PullArgs,
+  deps: CommandDeps,
+  logger: Logger,
+): Promise<CommandOutcome> => {
   const result = await pull(
-    { logger, config: cliConfigStore, session, mapi: createRawClient({ logger }), files },
+    {
+      logger,
+      config: deps.config,
+      session: createSession(deps.login),
+      mapi: createRawClient({ logger }),
+      files,
+    },
     {
       path: args.path,
       envId: args.envId,
@@ -227,7 +229,7 @@ export const runPull = async (args: PullArgs, deps: CommandDeps): Promise<void> 
     },
   );
 
-  emitPassthroughOutput(formatPullOutput(result, args.path), logger, tracker);
+  return emitPassthroughOutput(formatPullOutput(result, args.path), logger);
 };
 
 const readTarget = async (

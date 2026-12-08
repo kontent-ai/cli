@@ -74,21 +74,19 @@ const memoryFiles = (initial: Readonly<Record<string, string>>) => {
       .map((path) => basename(path));
 
   const fileAccess = {
-    entries: vi.fn((dir: string) =>
-      Promise.resolve(ok(folders.has(dir) ? some(children(dir)) : none)),
-    ),
-    readText: vi.fn((path: string) => Promise.resolve(ok(fromNullable(texts.get(path))))),
-    writeText: vi.fn((path: string, text: string) => {
+    entries: vi.fn(async (dir: string) => ok(folders.has(dir) ? some(children(dir)) : none)),
+    readText: vi.fn(async (path: string) => ok(fromNullable(texts.get(path)))),
+    writeText: vi.fn(async (path: string, text: string) => {
       texts.set(path, text);
-      return Promise.resolve(ok(undefined));
+      return await Promise.resolve(ok(undefined));
     }),
-    makeDir: vi.fn((dir: string) => {
+    makeDir: vi.fn(async (dir: string) => {
       folders.add(dir);
-      return Promise.resolve(ok(undefined));
+      return await Promise.resolve(ok(undefined));
     }),
-    removeFile: vi.fn((path: string) => {
+    removeFile: vi.fn(async (path: string) => {
       texts.delete(path);
-      return Promise.resolve(ok(undefined));
+      return await Promise.resolve(ok(undefined));
     }),
   } satisfies PullEffects["files"];
 
@@ -104,8 +102,8 @@ const fakeEffects = (
   const fs = memoryFiles(options.files ?? {});
   const effects = {
     logger: fakeLogger,
-    config: { read: vi.fn(() => Promise.resolve({ envId: undefined })) },
-    session: { tokens: vi.fn(() => Promise.resolve(ok({ accessToken: "login-token" }))) },
+    config: { read: vi.fn(async () => ok({})) },
+    session: { tokens: vi.fn(async () => ok({ accessToken: "login-token" })) },
     mapi: fakeMapi(options.pages ?? DEFAULT_PAGES),
     files: fs.fileAccess,
   } satisfies PullEffects;

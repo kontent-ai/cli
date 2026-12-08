@@ -6,7 +6,7 @@ import { files } from "../../src/cli/adapters/files/files.js";
 import { createRawClient } from "../../src/cli/adapters/http/rawClient.js";
 import { pull } from "../../src/cli/commands/model/pull/runPull.js";
 import { createLogger } from "../../src/cli/log.js";
-import { err } from "../../src/core/lib/result.js";
+import { err, ok } from "../../src/core/lib/result.js";
 import { assertOk } from "../helpers/assertResult.js";
 import { type HttpRoute, httpTestAdapter } from "../helpers/httpTestAdapter.js";
 
@@ -81,8 +81,8 @@ describe("pull over HTTP", () => {
     const result = await pull(
       {
         logger,
-        config: { read: () => Promise.resolve({}) },
-        session: { tokens: () => Promise.resolve(err({ kind: "not-logged-in" })) },
+        config: { read: async () => ok({}) },
+        session: { tokens: async () => err({ kind: "not-logged-in" }) },
         mapi: createRawClient({ adapter, logger }),
         files,
       },

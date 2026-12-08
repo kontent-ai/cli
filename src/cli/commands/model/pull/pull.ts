@@ -1,6 +1,7 @@
 import type { Argv } from "yargs";
 import type { LogOptions } from "../../../log.js";
 import type { RegisterCommand } from "../../../types/yargs.js";
+import { runCommand } from "../../shared/runCommand.js";
 
 const defaultContentModelPath = "./content-model";
 
@@ -49,8 +50,9 @@ export const register: RegisterCommand = (sub, deps) =>
     command: pullCommand.command,
     describe: pullCommand.describe,
     builder: (b) => pullCommand.builder(b),
-    handler: async (args) => {
-      const { runPull } = await import("./runPull.js");
-      await runPull(args, deps);
-    },
+    handler: async (args) =>
+      runCommand({ trackAs: "model pull", args, deps }, async (logger) => {
+        const { runPull } = await import("./runPull.js");
+        return runPull(args, deps, logger);
+      }),
   });

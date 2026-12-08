@@ -39,11 +39,8 @@ describe("formatPullOutput", () => {
         text: `Pulled the content model of environment ${ENV_ID} into ${PATH}: 3 written, 1 deleted, 4 unchanged.`,
       },
     ]);
-    expect(output.isFailure).toBe(false);
-    expect(output.telemetry).toEqual({
-      outcome: "succeed",
-      properties: { "auth-source": "login" },
-    });
+    expect(output.outcome.status).toBe("success");
+    expect(output.outcome).toEqual({ status: "success", properties: { "auth-source": "login" } });
   });
 
   it("still prints the manifest when nothing changed", () => {
@@ -53,7 +50,7 @@ describe("formatPullOutput", () => {
     expect(stderrText(output)).toBe(
       `The content model of environment ${ENV_ID} in ${PATH} is up to date.`,
     );
-    expect(output.isFailure).toBe(false);
+    expect(output.outcome.status).toBe("success");
   });
 
   it.each([
@@ -63,7 +60,10 @@ describe("formatPullOutput", () => {
     const output = formatPullOutput(outcome({ omittedJsonParameters: count }), PATH);
 
     expect(output.stderr).toHaveLength(2);
-    expect(output.stderr[1]).toEqual({ level: "info", text: expect.stringContaining(text) });
+    expect(output.stderr[1]).toEqual({
+      level: "info",
+      text: expect.stringContaining(text) as unknown,
+    });
     expect(output.stdout).toBe(MANIFEST);
   });
 
@@ -79,8 +79,8 @@ describe("formatPullOutput", () => {
       text: "Left out taxonomies, workflows, which this credential can't read (HTTP 403). The manifest lists only the kinds that were pulled.",
     });
     expect(output.stderr).toHaveLength(3);
-    expect(output.isFailure).toBe(false);
-    expect(output.telemetry.outcome).toBe("succeed");
+    expect(output.outcome.status).toBe("success");
+    expect(output.outcome.status).toBe("success");
   });
 
   it("tells how to set an environment when none is found", () => {
@@ -89,8 +89,12 @@ describe("formatPullOutput", () => {
     expect(output.stdout).toBe("");
     expect(stderrText(output)).toContain("--envId <id>");
     expect(stderrText(output)).toContain("kontent environment use <id>");
-    expect(output.isFailure).toBe(true);
-    expect(output.telemetry).toEqual({ outcome: "fail", errorCode: "missing-env-id" });
+    expect(output.outcome.status).toBe("error");
+    expect(output.outcome).toEqual({
+      status: "error",
+      reason: "failure",
+      errorCode: "missing-env-id",
+    });
   });
 
   it.each([
@@ -109,8 +113,12 @@ describe("formatPullOutput", () => {
     expect(stderrText(output)).toContain(
       "a new folder, an empty one, or one a previous pull wrote",
     );
-    expect(output.isFailure).toBe(true);
-    expect(output.telemetry).toEqual({ outcome: "fail", errorCode: `refused-target:${reason}` });
+    expect(output.outcome.status).toBe("error");
+    expect(output.outcome).toEqual({
+      status: "error",
+      reason: "failure",
+      errorCode: `refused-target:${reason}`,
+    });
   });
 
   it("explains where a credential can come from when none is found", () => {
@@ -119,7 +127,11 @@ describe("formatPullOutput", () => {
     expect(stderrText(output)).toBe(
       "No Management API credential found. Run `kontent login`, or pass --mapiKey <key>, or set KONTENT_MAPI_KEY.",
     );
-    expect(output.telemetry).toEqual({ outcome: "fail", errorCode: "auth:not-logged-in" });
+    expect(output.outcome).toEqual({
+      status: "error",
+      reason: "auth-required",
+      errorCode: "auth:not-logged-in",
+    });
   });
 
   it("asks to log in again when the session expired", () => {
@@ -129,7 +141,11 @@ describe("formatPullOutput", () => {
     });
 
     expect(stderrText(output)).toContain("kontent login");
-    expect(output.telemetry).toEqual({ outcome: "fail", errorCode: "auth:session-expired" });
+    expect(output.outcome).toEqual({
+      status: "error",
+      reason: "auth-required",
+      errorCode: "auth:session-expired",
+    });
   });
 
   it("names the kind a transport failure hit", () => {
@@ -142,17 +158,26 @@ describe("formatPullOutput", () => {
 
     expect(output.stdout).toBe("");
     expect(stderrText(output)).toBe("Couldn't fetch types: fetch failed: getaddrinfo ENOTFOUND");
-    expect(output.telemetry).toEqual({
-      outcome: "fail",
+    expect(output.outcome).toEqual({
+      status: "error",
+      reason: "failure",
       errorCode: "transport",
       properties: { "auth-source": "mapi-key" },
     });
   });
 
   it.each([
-    { authSource: "login" as const, hint: "Run `kontent login` to sign in again." },
-    { authSource: "mapi-key" as const, hint: "Check your Management API key." },
-  ])("points a 401 at the $authSource credential", ({ authSource, hint }) => {
+    {
+      authSource: "login" as const,
+      hint: "Your session is no longer valid. Run `kontent login` to sign in again.",
+      reason: "auth-required" as const,
+    },
+    {
+      authSource: "mapi-key" as const,
+      hint: "Check your Management API key.",
+      reason: "failure" as const,
+    },
+  ])("points a 401 at the $authSource credential", ({ authSource, hint, reason }) => {
     const output = failure({
       kind: "http-failure",
       kindName: "types",
@@ -163,8 +188,9 @@ describe("formatPullOutput", () => {
     expect(stderrText(output)).toBe(
       `The Management API answered HTTP 401 for types, so nothing was written.\n${hint}`,
     );
-    expect(output.telemetry).toEqual({
-      outcome: "fail",
+    expect(output.outcome).toEqual({
+      status: "error",
+      reason,
       errorCode: "http-401",
       properties: { "auth-source": authSource },
     });
@@ -178,8 +204,12 @@ describe("formatPullOutput", () => {
     expect(stderrText(output)).toBe(
       `${PATH} holds the content model of environment ${otherEnvId}, not ${ENV_ID}, so nothing was written. Pass --replaceEnvironment to replace it, or --path with another folder.`,
     );
-    expect(output.isFailure).toBe(true);
-    expect(output.telemetry).toEqual({ outcome: "fail", errorCode: "other-environment" });
+    expect(output.outcome.status).toBe("error");
+    expect(output.outcome).toEqual({
+      status: "error",
+      reason: "failure",
+      errorCode: "other-environment",
+    });
   });
 
   it("says every folder needs types and snippets when a required kind gives 403", () => {
@@ -195,9 +225,10 @@ describe("formatPullOutput", () => {
     expect(stderrText(output)).toBe(
       "The Management API answered HTTP 403 for types, snippets, so nothing was written: every content model folder holds types and snippets.",
     );
-    expect(output.isFailure).toBe(true);
-    expect(output.telemetry).toEqual({
-      outcome: "fail",
+    expect(output.outcome.status).toBe("error");
+    expect(output.outcome).toEqual({
+      status: "error",
+      reason: "failure",
       errorCode: "forbidden:required",
       properties: { "auth-source": "login" },
     });
@@ -229,9 +260,10 @@ describe("formatPullOutput", () => {
     expect(stderrText(output)).toBe(
       `The Management API answered HTTP 403 for workflows, which ${PATH} already holds, so nothing was written: a pull never deletes what it couldn't read. Use a credential that can read workflows, or pass --path with a new folder.`,
     );
-    expect(output.isFailure).toBe(true);
-    expect(output.telemetry).toEqual({
-      outcome: "fail",
+    expect(output.outcome.status).toBe("error");
+    expect(output.outcome).toEqual({
+      status: "error",
+      reason: "failure",
       errorCode: "forbidden:held",
       properties: { "auth-source": "mapi-key" },
     });
@@ -262,8 +294,10 @@ describe("formatPullOutput", () => {
     const output = failure(error);
 
     expect(output.stdout).toBe("");
-    expect(output.stderr).toEqual([{ level: "error", text: expect.stringContaining(text) }]);
-    expect(output.isFailure).toBe(true);
-    expect(output.telemetry).toEqual({ outcome: "fail", errorCode });
+    expect(output.stderr).toEqual([
+      { level: "error", text: expect.stringContaining(text) as unknown },
+    ]);
+    expect(output.outcome.status).toBe("error");
+    expect(output.outcome).toEqual({ status: "error", reason: "failure", errorCode });
   });
 });

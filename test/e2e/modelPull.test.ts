@@ -20,10 +20,12 @@ const readFolder = async (root: string): Promise<Readonly<Record<string, FolderF
   const paths = entries.filter((entry) => entry.isFile()).map((e) => join(e.parentPath, e.name));
   return Object.fromEntries(
     await Promise.all(
-      paths.map(async (path) => [
-        relative(root, path),
-        { text: await readFile(path, "utf8"), mtimeMs: (await stat(path)).mtimeMs },
-      ]),
+      paths.map(
+        async (path): Promise<readonly [string, FolderFile]> => [
+          relative(root, path),
+          { text: await readFile(path, "utf8"), mtimeMs: (await stat(path)).mtimeMs },
+        ],
+      ),
     ),
   );
 };
@@ -34,13 +36,17 @@ describe("kontent model pull e2e", () => {
   let folder: string;
   let afterSecondPull: Readonly<Record<string, FolderFile>>;
 
-  const mapi = (endpoint: string, extraArgs: ReadonlyArray<string>, options?: CliRunOptions) =>
+  const mapi = async (
+    endpoint: string,
+    extraArgs: ReadonlyArray<string>,
+    options?: CliRunOptions,
+  ) =>
     runCli(
       ["mapi", endpoint, "--envId", envId, "--mapiKey", config.mapiKey, ...extraArgs],
       options,
     );
 
-  const pull = (pulledEnvId: string, extraArgs: ReadonlyArray<string> = []) =>
+  const pull = async (pulledEnvId: string, extraArgs: ReadonlyArray<string> = []) =>
     runCli([
       "model",
       "pull",
@@ -74,7 +80,7 @@ describe("kontent model pull e2e", () => {
     expect(parseStdout(result)).toMatchObject({
       format_version: "1.0",
       environment_id: envId,
-      kinds: expect.arrayContaining(["types", "snippets"]),
+      kinds: expect.arrayContaining(["types", "snippets"]) as unknown,
     });
     const files = await readFolder(folder);
     expect(Object.keys(files)).toContain("manifest.json");

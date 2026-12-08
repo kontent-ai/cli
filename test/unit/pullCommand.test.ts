@@ -6,10 +6,10 @@ import { addLogLevelOptions } from "../../src/cli/log.js";
 const ENV_ID = "11111111-2222-3333-4444-555555555555";
 
 type Parsed = Readonly<{
-  path?: string;
-  envId?: string;
-  mapiKey?: string;
-  replaceEnvironment?: boolean;
+  path?: string | undefined;
+  envId?: string | undefined;
+  mapiKey?: string | undefined;
+  replaceEnvironment?: boolean | undefined;
 }>;
 
 // The real command definition with a handler that only records what yargs parsed.
