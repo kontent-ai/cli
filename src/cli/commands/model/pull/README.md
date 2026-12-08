@@ -16,6 +16,7 @@ kontent model pull [options]
 | `--path` | string | Folder for the content model. Created when missing; otherwise it must be empty or hold a previous pull. Default: `./content-model`. |
 | `--envId` | string | Environment ID (Guid). Falls back to the default set by `kontent environment use` |
 | `--mapiKey` | string | Management API key. Falls back to the KONTENT_MAPI_KEY environment variable, then to the logged-in user's token |
+| `--replaceEnvironment` | boolean | Replace a folder pulled from another environment. Without it, such a folder is refused |
 
 ## Examples
 
@@ -47,6 +48,12 @@ up in review as a diff, and CI can regenerate models without credentials.
   from an unchanged environment writes nothing.
 - Other files in the folder are never touched. A folder that holds other files and
   isn't a content model folder is refused.
+- A folder holds one environment. A folder pulled from another environment is
+  refused, and `--replaceEnvironment` replaces it on purpose.
+- Types and snippets are required: a 403 on either fails the pull. A 403 on any other
+  kind leaves it out, with a warning, and the manifest doesn't list it. If the folder
+  already holds that kind, the pull fails instead, so it never deletes what it
+  couldn't read.
 - A custom element's `json_parameters` is left out, because it can hold API keys.
   The command says on stderr how many it left out.
 

@@ -32,7 +32,9 @@ describe("buildContentModelFiles", () => {
 
     assertOk(result);
     expect(result.value).toEqual({
-      manifest: contentModelFileText(buildContentModelManifest(ENV_ID)),
+      manifest: contentModelFileText(
+        buildContentModelManifest(ENV_ID, ["environment", "types", "languages", "workflows"]),
+      ),
       files: [
         { path: ["environment.json"], text: contentModelFileText(environment) },
         { path: ["types", "article.json"], text: contentModelFileText(article) },

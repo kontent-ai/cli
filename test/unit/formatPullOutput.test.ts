@@ -19,6 +19,7 @@ const outcome = (overrides: Partial<PullOutcome> = {}) =>
     deleted: 1,
     unchanged: 4,
     omittedJsonParameters: 0,
+    leftOutKindNames: [],
     ...overrides,
   });
 
@@ -64,6 +65,22 @@ describe("formatPullOutput", () => {
     expect(output.stderr).toHaveLength(2);
     expect(output.stderr[1]).toEqual({ level: "info", text: expect.stringContaining(text) });
     expect(output.stdout).toBe(MANIFEST);
+  });
+
+  it("warns on stderr which kinds it left out, and still succeeds", () => {
+    const output = formatPullOutput(
+      outcome({ leftOutKindNames: ["taxonomies", "workflows"], omittedJsonParameters: 1 }),
+      PATH,
+    );
+
+    expect(output.stdout).toBe(MANIFEST);
+    expect(output.stderr[1]).toEqual({
+      level: "warning",
+      text: "Left out taxonomies, workflows, which this credential can't read (HTTP 403). The manifest lists only the kinds that were pulled.",
+    });
+    expect(output.stderr).toHaveLength(3);
+    expect(output.isFailure).toBe(false);
+    expect(output.telemetry.outcome).toBe("succeed");
   });
 
   it("tells how to set an environment when none is found", () => {
@@ -141,7 +158,6 @@ describe("formatPullOutput", () => {
       kindName: "types",
       status: 401,
       authSource,
-      env: STORED_ENV,
     });
 
     expect(stderrText(output)).toBe(
@@ -154,31 +170,71 @@ describe("formatPullOutput", () => {
     });
   });
 
-  it("points at the stored environment on 403", () => {
-    const output = failure({
-      kind: "http-failure",
-      kindName: "workflows",
-      status: 403,
-      authSource: "login",
-      env: STORED_ENV,
-    });
+  it("names both environments when the folder holds another one", () => {
+    const otherEnvId = "99999999-8888-7777-6666-555555555555";
+    const output = failure({ kind: "other-environment", folderEnvId: otherEnvId, envId: ENV_ID });
 
-    expect(stderrText(output)).toContain("answered HTTP 403 for workflows");
-    expect(stderrText(output)).toContain(`Used the stored default environment ${ENV_ID}.`);
+    expect(output.stdout).toBe("");
+    expect(stderrText(output)).toBe(
+      `${PATH} holds the content model of environment ${otherEnvId}, not ${ENV_ID}, so nothing was written. Pass --replaceEnvironment to replace it, or --path with another folder.`,
+    );
+    expect(output.isFailure).toBe(true);
+    expect(output.telemetry).toEqual({ outcome: "fail", errorCode: "other-environment" });
   });
 
-  it("leaves the stored-environment hint out when --envId was passed", () => {
+  it("says every folder needs types and snippets when a required kind gives 403", () => {
     const output = failure({
-      kind: "http-failure",
-      kindName: "workflows",
-      status: 403,
+      kind: "forbidden-kinds",
+      reason: "required",
+      kindNames: ["types", "snippets"],
       authSource: "login",
       env: FLAG_ENV,
     });
 
+    expect(output.stdout).toBe("");
     expect(stderrText(output)).toBe(
-      "The Management API answered HTTP 403 for workflows, so nothing was written.",
+      "The Management API answered HTTP 403 for types, snippets, so nothing was written: every content model folder holds types and snippets.",
     );
+    expect(output.isFailure).toBe(true);
+    expect(output.telemetry).toEqual({
+      outcome: "fail",
+      errorCode: "forbidden:required",
+      properties: { "auth-source": "login" },
+    });
+  });
+
+  it("points a required kind's 403 at the stored environment", () => {
+    const output = failure({
+      kind: "forbidden-kinds",
+      reason: "required",
+      kindNames: ["types"],
+      authSource: "login",
+      env: STORED_ENV,
+    });
+
+    expect(stderrText(output)).toContain("answered HTTP 403 for types");
+    expect(stderrText(output)).toContain(`Used the stored default environment ${ENV_ID}.`);
+  });
+
+  it("refuses to drop a kind the folder holds when it gives 403", () => {
+    const output = failure({
+      kind: "forbidden-kinds",
+      reason: "held",
+      kindNames: ["workflows"],
+      authSource: "mapi-key",
+      env: FLAG_ENV,
+    });
+
+    expect(output.stdout).toBe("");
+    expect(stderrText(output)).toBe(
+      `The Management API answered HTTP 403 for workflows, which ${PATH} already holds, so nothing was written: a pull never deletes what it couldn't read. Use a credential that can read workflows, or pass --path with a new folder.`,
+    );
+    expect(output.isFailure).toBe(true);
+    expect(output.telemetry).toEqual({
+      outcome: "fail",
+      errorCode: "forbidden:held",
+      properties: { "auth-source": "mapi-key" },
+    });
   });
 
   it.each<Readonly<{ error: PullError; errorCode: string; text: string }>>([

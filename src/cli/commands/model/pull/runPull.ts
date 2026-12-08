@@ -4,12 +4,12 @@ import type { AuthError } from "../../../../core/auth/types.js";
 import {
   buildContentModelFiles,
   type ContentModelFilesError,
-  type FetchedKind,
 } from "../../../../core/contentModel/contentModelFiles.js";
 import { extractEntities } from "../../../../core/contentModel/entities.js";
 import { type ContentModelKind, contentModelKinds } from "../../../../core/contentModel/kinds.js";
 import { entityFolders, isEntityFile } from "../../../../core/contentModel/layout.js";
 import { manifestFileName } from "../../../../core/contentModel/manifest.js";
+import { decidePulledKinds, type KindRead } from "../../../../core/contentModel/pulledKinds.js";
 import { decidePullTarget, type PullTarget } from "../../../../core/contentModel/target.js";
 import {
   type ContentModelFiles,
@@ -43,6 +43,7 @@ import { formatPullOutput } from "./formatOutput.js";
 export type PullInput = Readonly<{
   path: string;
   baseUrl: string;
+  shouldReplaceEnvironment: boolean;
   envId?: string | undefined;
   mapiKey?: string | undefined;
   envMapiKey?: string | undefined;
@@ -64,11 +65,14 @@ export type PullOutcome = Readonly<{
   deleted: number;
   unchanged: number;
   omittedJsonParameters: number;
+  /** Best-effort kinds the credential couldn't read, left out of the folder. */
+  leftOutKindNames: ReadonlyArray<string>;
 }>;
 
 export type PullError =
   | Readonly<{ kind: "missing-env-id" }>
   | Readonly<{ kind: "refused-target"; reason: "has-other-files" | "foreign-manifest" }>
+  | Readonly<{ kind: "other-environment"; folderEnvId: string; envId: string }>
   | Readonly<{ kind: "auth-failed"; error: AuthError }>
   | Readonly<{ kind: "invalid-endpoint"; message: string }>
   | Readonly<{ kind: "transport"; kindName: string; message: string; authSource: AuthSource }>
@@ -76,6 +80,12 @@ export type PullError =
       kind: "http-failure";
       kindName: string;
       status: number;
+      authSource: AuthSource;
+    }>
+  | Readonly<{
+      kind: "forbidden-kinds";
+      reason: "required" | "held";
+      kindNames: ReadonlyArray<string>;
       authSource: AuthSource;
       env: ResolvedEnvId;
     }>
@@ -106,9 +116,19 @@ export const pull = async (
   if (isErr(target)) {
     return target;
   }
-  const decision = decidePullTarget(target.value);
+  const decision = decidePullTarget(target.value, {
+    envId: env.value.envId,
+    shouldReplaceEnvironment: input.shouldReplaceEnvironment,
+  });
   if (decision.kind === "refuse") {
     return err({ kind: "refused-target", reason: decision.reason });
+  }
+  if (decision.kind === "other-environment") {
+    return err({
+      kind: "other-environment",
+      folderEnvId: decision.folderEnvId,
+      envId: env.value.envId,
+    });
   }
 
   const credential = decideMapiCredential({
@@ -127,17 +147,31 @@ export const pull = async (
     token: token.value,
     authSource: credential.source,
   };
-  const fetched = partition(
+  const reads = partition(
     await Promise.all(
       contentModelKinds.map(async (kind) => fetchKind(effects.mapi, kind, request)),
     ),
   );
-  const [fetchError] = fetched.errors;
+  const [fetchError] = reads.errors;
   if (fetchError !== undefined) {
     return err(fetchError);
   }
 
-  const next = buildContentModelFiles(env.value.envId, fetched.values);
+  const kinds = decidePulledKinds(
+    reads.values,
+    decision.kind === "update" ? decision.heldKinds : [],
+  );
+  if (kinds.kind === "forbidden") {
+    return err({
+      kind: "forbidden-kinds",
+      reason: kinds.reason,
+      kindNames: kinds.kindNames,
+      authSource: credential.source,
+      env: env.value,
+    });
+  }
+
+  const next = buildContentModelFiles(env.value.envId, kinds.fetched);
   if (isErr(next)) {
     return next;
   }
@@ -165,6 +199,7 @@ export const pull = async (
     deleted: plan.deletes.length,
     unchanged: next.value.files.length + 1 - written,
     omittedJsonParameters: next.value.omittedJsonParameters,
+    leftOutKindNames: kinds.leftOutKindNames,
   });
 };
 
@@ -173,6 +208,7 @@ type PullArgs = LogOptions &
     path: string;
     envId?: string | undefined;
     mapiKey?: string | undefined;
+    replaceEnvironment: boolean;
   }>;
 
 export const runPull = async (args: PullArgs, deps: CommandDeps): Promise<void> => {
@@ -182,7 +218,10 @@ export const runPull = async (args: PullArgs, deps: CommandDeps): Promise<void> 
   const result = await pull(
     { logger, config: cliConfigStore, session, mapi: createRawClient({ logger }), files },
     {
-      ...args,
+      path: args.path,
+      envId: args.envId,
+      mapiKey: args.mapiKey,
+      shouldReplaceEnvironment: args.replaceEnvironment,
       baseUrl: mapiBaseUrl(deps.kontentTarget),
       envMapiKey: process.env.KONTENT_MAPI_KEY,
     },
@@ -222,7 +261,7 @@ const fetchKind = async (
   mapi: PullEffects["mapi"],
   kind: ContentModelKind,
   request: KindRequest,
-): Promise<Result<FetchedKind, PullError>> => {
+): Promise<Result<KindRead, PullError>> => {
   const url = resolveMapiEndpoint(kind.endpoint, {
     baseUrl: request.baseUrl,
     envId: request.env.envId,
@@ -247,13 +286,15 @@ const fetchKind = async (
         authSource: request.authSource,
       });
     }
+    if (page.value.status === 403) {
+      return ok({ kind: "forbidden", contentModelKind: kind });
+    }
     if (page.value.status >= 400) {
       return err({
         kind: "http-failure",
         kindName: kind.name,
         status: page.value.status,
         authSource: request.authSource,
-        env: request.env,
       });
     }
     const extracted = extractEntities(kind.response, page.value.payload);
@@ -263,7 +304,7 @@ const fetchKind = async (
     entities.push(...extracted.value);
   }
 
-  return ok({ kind, entities });
+  return ok({ kind: "read", fetched: { kind, entities } });
 };
 
 const toRawNextPage = (token: Option<string>): RawNextPage =>

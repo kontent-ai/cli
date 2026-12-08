@@ -86,7 +86,13 @@ describe("pull over HTTP", () => {
         mapi: createRawClient({ adapter, logger }),
         files,
       },
-      { path, baseUrl: "https://manage.test/v2", envId: ENV_ID, mapiKey: "secret-key" },
+      {
+        path,
+        baseUrl: "https://manage.test/v2",
+        envId: ENV_ID,
+        mapiKey: "secret-key",
+        shouldReplaceEnvironment: false,
+      },
     );
 
     assertOk(result);

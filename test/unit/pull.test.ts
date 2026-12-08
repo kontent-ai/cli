@@ -8,12 +8,14 @@ import {
 } from "../../src/cli/commands/model/pull/runPull.js";
 import type { Logger } from "../../src/cli/log.js";
 import { contentModelFileText } from "../../src/core/contentModel/fileText.js";
+import { contentModelKinds } from "../../src/core/contentModel/kinds.js";
 import { buildContentModelManifest } from "../../src/core/contentModel/manifest.js";
 import { fromNullable, none, some } from "../../src/core/lib/option.js";
 import { err, ok } from "../../src/core/lib/result.js";
 import { assertOk } from "../helpers/assertResult.js";
 
 const ENV_ID = "11111111-2222-3333-4444-555555555555";
+const OTHER_ENV_ID = "99999999-8888-7777-6666-555555555555";
 const LANGUAGE_ID = "6e3c0c8a-2d4b-4f53-9c1e-0a7b5d9e2f11";
 const ROOT = "content-model";
 const LAST_PAGE = { continuation_token: null, next_page: null };
@@ -114,10 +116,15 @@ const input = (overrides: Partial<PullInput> = {}): PullInput => ({
   path: ROOT,
   baseUrl: "https://manage.test/v2",
   envId: ENV_ID,
+  shouldReplaceEnvironment: false,
   ...overrides,
 });
 
-const MANIFEST = contentModelFileText(buildContentModelManifest(ENV_ID));
+const ALL_KINDS = contentModelKinds.map(({ name }) => name);
+const manifestOf = (envId: string, kinds: ReadonlyArray<string> = ALL_KINDS) =>
+  contentModelFileText(buildContentModelManifest(envId, kinds));
+const MANIFEST = manifestOf(ENV_ID);
+const FORBIDDEN = response({ message: "Forbidden" }, 403);
 
 /** What a first run against DEFAULT_PAGES writes, relative to the content model folder. */
 const FULL_CONTENT_MODEL = {
@@ -235,14 +242,125 @@ describe("pull", () => {
   it("writes and deletes nothing when one request fails", async () => {
     const { effects } = fakeEffects({
       files: { ...FULL_CONTENT_MODEL, "types/page.json": contentModelFileText(PAGE) },
-      pages: { ...DEFAULT_PAGES, workflows: [response({ message: "Forbidden" }, 403)] },
+      pages: { ...DEFAULT_PAGES, workflows: [response({ message: "Server error" }, 500)] },
     });
 
     const result = await pull(effects, input());
 
-    expect(result).toMatchObject(err({ kind: "http-failure", kindName: "workflows", status: 403 }));
+    expect(result).toMatchObject(err({ kind: "http-failure", kindName: "workflows", status: 500 }));
     expect(effects.files.writeText).not.toHaveBeenCalled();
     expect(effects.files.removeFile).not.toHaveBeenCalled();
+  });
+
+  describe("kinds the credential can't read", () => {
+    const withoutWorkflows = ALL_KINDS.filter((name) => name !== "workflows");
+
+    it("leaves a best-effort kind out of a new folder and its manifest", async () => {
+      const { effects, fs } = fakeEffects({ pages: { ...DEFAULT_PAGES, workflows: [FORBIDDEN] } });
+
+      const result = await pull(effects, input());
+
+      assertOk(result);
+      expect(result.value).toMatchObject({
+        manifest: manifestOf(ENV_ID, withoutWorkflows),
+        leftOutKindNames: ["workflows"],
+        written: 5,
+      });
+      expect(fs.read("manifest.json")).toBe(manifestOf(ENV_ID, withoutWorkflows));
+      expect(fs.read("workflows/default.json")).toBeUndefined();
+    });
+
+    it("leaves a best-effort kind out of a folder that doesn't hold it, writing nothing new", async () => {
+      const { "workflows/default.json": _, ...withoutWorkflowFiles } = FULL_CONTENT_MODEL;
+      const { effects } = fakeEffects({
+        files: { ...withoutWorkflowFiles, "manifest.json": manifestOf(ENV_ID, withoutWorkflows) },
+        pages: { ...DEFAULT_PAGES, workflows: [FORBIDDEN] },
+      });
+
+      const result = await pull(effects, input());
+
+      assertOk(result);
+      expect(result.value).toMatchObject({ leftOutKindNames: ["workflows"], written: 0 });
+      expect(effects.files.writeText).not.toHaveBeenCalled();
+    });
+
+    it("fails on a best-effort kind the folder holds, writing and deleting nothing", async () => {
+      const { effects } = fakeEffects({
+        files: FULL_CONTENT_MODEL,
+        pages: { ...DEFAULT_PAGES, workflows: [FORBIDDEN] },
+      });
+
+      const result = await pull(effects, input());
+
+      expect(result).toMatchObject(
+        err({ kind: "forbidden-kinds", reason: "held", kindNames: ["workflows"] }),
+      );
+      expect(effects.files.writeText).not.toHaveBeenCalled();
+      expect(effects.files.removeFile).not.toHaveBeenCalled();
+    });
+
+    it("fails on a required kind, even in a new folder", async () => {
+      const { effects } = fakeEffects({ pages: { ...DEFAULT_PAGES, types: [FORBIDDEN] } });
+
+      const result = await pull(effects, input());
+
+      expect(result).toMatchObject(
+        err({ kind: "forbidden-kinds", reason: "required", kindNames: ["types"] }),
+      );
+      expect(effects.files.writeText).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("one folder, one environment", () => {
+    const OTHER_ENVIRONMENT_FOLDER = {
+      ...FULL_CONTENT_MODEL,
+      "manifest.json": manifestOf(OTHER_ENV_ID),
+      "types/page.json": contentModelFileText(PAGE),
+    };
+
+    it("updates a folder pulled from the same environment", async () => {
+      const { effects, fs } = fakeEffects({
+        files: { ...FULL_CONTENT_MODEL, "types/page.json": contentModelFileText(PAGE) },
+      });
+
+      const result = await pull(effects, input());
+
+      assertOk(result);
+      expect(result.value).toMatchObject({ written: 0, deleted: 1 });
+      expect(fs.read("types/page.json")).toBeUndefined();
+    });
+
+    it("stops at a folder pulled from another environment without fetching anything", async () => {
+      const { effects } = fakeEffects({ files: OTHER_ENVIRONMENT_FOLDER });
+
+      const result = await pull(effects, input());
+
+      expect(result).toEqual(
+        err({ kind: "other-environment", folderEnvId: OTHER_ENV_ID, envId: ENV_ID }),
+      );
+      expect(effects.mapi.pages).not.toHaveBeenCalled();
+      expect(effects.files.writeText).not.toHaveBeenCalled();
+    });
+
+    it("replaces another environment's folder on request, its unreadable kinds included", async () => {
+      const { effects, fs } = fakeEffects({
+        files: OTHER_ENVIRONMENT_FOLDER,
+        pages: { ...DEFAULT_PAGES, workflows: [FORBIDDEN] },
+      });
+
+      const result = await pull(effects, input({ shouldReplaceEnvironment: true }));
+
+      assertOk(result);
+      expect(result.value.leftOutKindNames).toEqual(["workflows"]);
+      expect(fs.read("manifest.json")).toBe(
+        manifestOf(
+          ENV_ID,
+          ALL_KINDS.filter((name) => name !== "workflows"),
+        ),
+      );
+      expect(fs.read("types/page.json")).toBeUndefined();
+      expect(fs.read("workflows/default.json")).toBeUndefined();
+    });
   });
 
   it("writes and deletes nothing on a transport failure", async () => {

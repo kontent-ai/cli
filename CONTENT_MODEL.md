@@ -122,7 +122,7 @@ The JS generators read it for the Project, Environment and Id lines in the heade
 ## How a pull updates the folder
 
 - **Nothing is written until everything is fetched.** The CLI fetches every kind before it touches the folder. A failed pull leaves the previous folder as it was.
-- **One folder, one environment.** When the folder's `environment_id` differs from the environment being pulled, the pull stops, names both and writes nothing. Replacing the folder with another environment's content model takes `--replace-environment`.
+- **One folder, one environment.** When the folder's `environment_id` differs from the environment being pulled, the pull stops, names both and writes nothing. Replacing the folder with another environment's content model takes `--replaceEnvironment`. A replaced folder counts as holding none of its kinds, so a 403 on a best-effort kind leaves that kind out and removes the old environment's files.
 - **Kinds the user can't read.** A 403 on a required kind fails the pull. A 403 on a best-effort kind leaves the kind out, with a warning, unless the folder already holds it: then the pull fails and writes nothing. A pull never deletes data it couldn't read, and never mixes fresh and stale kinds. Any other failed request fails the pull.
 - **Only changed files are touched.** New and changed files are written, and the files of entities deleted from the environment are removed. A file whose content didn't change stays as it is, modified time included, so build tools and file watchers that compare timestamps see no change.
 - **Only the folder's own files are managed.** The CLI writes and removes only `manifest.json`, `environment.json` and the `*.json` files directly inside the kind folders. Anything else in the folder stays.
@@ -148,12 +148,13 @@ The JS generators read it for the Project, Environment and Id lines in the heade
 ## Pulling
 
 ```sh
-kontent model pull [--path <dir>] [--envId <id>] [--mapiKey <key>]
+kontent model pull [--path <dir>] [--envId <id>] [--mapiKey <key>] [--replaceEnvironment]
 ```
 
 - **Path:** `--path`, where to write the folder. Default: `./content-model`.
 - **Environment:** `--envId`, or the default set by `kontent environment use`.
 - **Credentials:** `--mapiKey`, then the `KONTENT_MAPI_KEY` environment variable, then the `kontent login` session. The first one found wins. A signed-in user needs no key.
+- **Another environment:** `--replaceEnvironment` replaces a folder pulled from another environment. Without it, the pull refuses that folder.
 - **Output:** stdout gets the contents of `manifest.json`. Progress, warnings and errors go to stderr, including the kinds left out and how many `json_parameters` were left out.
 
 ## Committing the folder

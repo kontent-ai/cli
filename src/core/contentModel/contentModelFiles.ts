@@ -21,8 +21,8 @@ export type BuiltContentModel = ContentModelFiles<string> &
   }>;
 
 /**
- * Every file of a content model folder holding these entities, as text, with its manifest. No
- * file holds a custom element's `json_parameters`.
+ * Every file of a content model folder holding these entities, as text, with its manifest
+ * listing these kinds. No file holds a custom element's `json_parameters`.
  */
 export const buildContentModelFiles = (
   environmentId: string,
@@ -41,7 +41,12 @@ export const buildContentModelFiles = (
       }),
     ),
     (files) => ({
-      manifest: contentModelFileText(buildContentModelManifest(environmentId)),
+      manifest: contentModelFileText(
+        buildContentModelManifest(
+          environmentId,
+          fetched.map(({ kind }) => kind.name),
+        ),
+      ),
       files,
       omittedJsonParameters: trimmed.reduce((sum, { omittedCount }) => sum + omittedCount, 0),
     }),

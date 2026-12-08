@@ -25,6 +25,12 @@ export const pullCommand = {
         describe:
           "Management API key. Falls back to the KONTENT_MAPI_KEY environment variable, then to the logged-in user's token",
       })
+      .option("replaceEnvironment", {
+        type: "boolean",
+        default: false,
+        describe:
+          "Replace a folder pulled from another environment. Without it, such a folder is refused",
+      })
       .example(
         "$0 model pull",
         `Pull the default environment's content model into ${defaultContentModelPath}`,

@@ -5,7 +5,12 @@ import { addLogLevelOptions } from "../../src/cli/log.js";
 
 const ENV_ID = "11111111-2222-3333-4444-555555555555";
 
-type Parsed = Readonly<{ path?: string; envId?: string; mapiKey?: string }>;
+type Parsed = Readonly<{
+  path?: string;
+  envId?: string;
+  mapiKey?: string;
+  replaceEnvironment?: boolean;
+}>;
 
 // The real command definition with a handler that only records what yargs parsed.
 const parse = async (
@@ -38,6 +43,14 @@ describe("kontent model pull argument parsing", () => {
 
     expect(failure).toBeUndefined();
     expect(parsed?.path).toBe("./content-model");
+    expect(parsed?.replaceEnvironment).toBe(false);
+  });
+
+  it("takes --replaceEnvironment as a switch", async () => {
+    const { parsed, failure } = await parse(["pull", "--replaceEnvironment"]);
+
+    expect(failure).toBeUndefined();
+    expect(parsed?.replaceEnvironment).toBe(true);
   });
 
   it("takes the folder, the environment and the key from the flags", async () => {
