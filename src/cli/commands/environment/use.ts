@@ -1,7 +1,7 @@
 import { isGuid } from "../../../core/lib/guid.js";
 import type { RegisterCommand } from "../../types/yargs.js";
+import { invalidEnvIdMessage } from "../shared/invalidEnvIdMessage.js";
 import { runCommand } from "../shared/runCommand.js";
-import { invalidEnvIdMessage } from "./invalidEnvIdMessage.js";
 
 export const register: RegisterCommand = (sub, deps) =>
   sub.command({

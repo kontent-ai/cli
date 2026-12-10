@@ -1,0 +1,148 @@
+[
+  {
+    "codename": "landing_page",
+    "name": "Landing page",
+    "content_groups": [],
+    "elements": [
+      {
+        "codename": "title",
+        "name": "Title",
+        "type": "text",
+        "is_required": true,
+        "is_non_localizable": false,
+        "default": {
+          "global": {
+            "value": "Welcome"
+          }
+        }
+      },
+      {
+        "codename": "slug",
+        "name": "Slug",
+        "type": "url_slug",
+        "is_required": false,
+        "is_non_localizable": false,
+        "depends_on": {
+          "element": {
+            "codename": "title"
+          }
+        }
+      },
+      {
+        "codename": "color_picker",
+        "name": "Color picker",
+        "type": "custom",
+        "is_required": false,
+        "is_non_localizable": false,
+        "source_url": "https://example.org/color-picker",
+        "json_parameters": "{\"palette\":\"brand\"}",
+        "allowed_elements": [
+          {
+            "codename": "title"
+          }
+        ]
+      },
+      {
+        "codename": "hero",
+        "name": "Hero",
+        "type": "asset",
+        "is_required": false,
+        "is_non_localizable": false,
+        "asset_count_limit": {
+          "value": 1,
+          "condition": "at_most"
+        },
+        "allowed_file_types": "adjustable",
+        "default": {
+          "global": {
+            "value": [
+              {
+                "codename": "hero_image",
+                "external_id": "asset_hero_image"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "codename": "related",
+        "name": "Related",
+        "type": "modular_content",
+        "is_required": false,
+        "is_non_localizable": false,
+        "allowed_content_types": [
+          {
+            "codename": "landing_page"
+          }
+        ],
+        "default": {
+          "global": {
+            "value": [
+              {
+                "codename": "home",
+                "external_id": "item_home"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "codename": "topic",
+        "name": "Topic",
+        "type": "taxonomy",
+        "is_required": false,
+        "taxonomy_group": {
+          "codename": "topic"
+        },
+        "default": {
+          "global": {
+            "value": [
+              {
+                "codename": "news"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "codename": "layout",
+        "name": "Layout",
+        "type": "multiple_choice",
+        "is_required": false,
+        "is_non_localizable": false,
+        "mode": "single",
+        "options": [
+          {
+            "codename": "wide",
+            "name": "Wide"
+          },
+          {
+            "codename": "narrow",
+            "name": "Narrow"
+          }
+        ],
+        "default": {
+          "global": {
+            "value": [
+              {
+                "codename": "narrow"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "codename": "editor_notes",
+        "type": "guidelines",
+        "guidelines": "<p>Start from the <a data-item-codename=\"home\" data-item-external-id=\"item_home\">home page</a>, not the <a data-external-id=\"17e30000-0000-4000-8000-0000000000dd\">old one</a>.</p>\n<figure data-asset-codename=\"hero_image\" data-asset-external-id=\"asset_hero_image\"><img src=\"https://assets.example.org/hero.png\" data-asset-codename=\"hero_image\" data-asset-external-id=\"asset_hero_image\"></figure>"
+      },
+      {
+        "codename": "seo",
+        "type": "snippet",
+        "snippet": {
+          "codename": "seo"
+        }
+      }
+    ]
+  }
+]

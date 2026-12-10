@@ -66,8 +66,13 @@ Each command supports `--help` for its own options.
 | [`kontent login`](src/cli/commands/login/README.md) | Authenticate with Kontent.ai via Auth0 device flow |
 | [`kontent logout`](src/cli/commands/logout/README.md) | Clear stored authentication tokens |
 | [`kontent mapi <endpoint>`](src/cli/commands/mapi/README.md) | Send an authenticated request to the Management API |
+| [`kontent model snapshot`](src/cli/commands/model/snapshot/README.md) | Take a snapshot of the environment's content model, the folder model generators and data-ops sync read |
 | [`kontent project sample bootstrap`](src/cli/commands/project/sample/bootstrap/README.md) | Clone a sample app for an environment and wire its .env |
 <!-- commands:end -->
+
+`kontent model snapshot` writes a content model snapshot, the folder data-ops `sync snapshot`
+writes. Its format, and how tools such as model generators read it, is in
+[CONTENT_MODEL_SNAPSHOT.md](CONTENT_MODEL_SNAPSHOT.md).
 
 ## Global options
 
