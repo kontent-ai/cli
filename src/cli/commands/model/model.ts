@@ -1,8 +1,8 @@
 import { styleStderr } from "../../log.js";
 import type { RegisterCommand } from "../../types/yargs.js";
-import { register as registerPull } from "./pull/pull.js";
+import { register as registerSnapshot } from "./snapshot/snapshot.js";
 
-const subcommandsToRegister: ReadonlyArray<RegisterCommand> = [registerPull];
+const subcommandsToRegister: ReadonlyArray<RegisterCommand> = [registerSnapshot];
 
 export const register: RegisterCommand = (y, deps) =>
   y.command({

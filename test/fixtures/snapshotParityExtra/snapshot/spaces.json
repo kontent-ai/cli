@@ -1,0 +1,17 @@
+[
+  {
+    "codename": "website",
+    "name": "Website",
+    "root_item": {
+      "codename": "home"
+    },
+    "collections": [
+      {
+        "codename": "marketing"
+      }
+    ],
+    "web_spotlight_root_item": {
+      "codename": "home"
+    }
+  }
+]

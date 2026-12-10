@@ -1,0 +1,19 @@
+[
+  {
+    "codename": "seo",
+    "name": "SEO",
+    "elements": [
+      {
+        "codename": "seo__meta_title",
+        "name": "Meta title",
+        "type": "text",
+        "is_required": false,
+        "is_non_localizable": false,
+        "maximum_text_length": {
+          "value": 60,
+          "applies_to": "characters"
+        }
+      }
+    ]
+  }
+]

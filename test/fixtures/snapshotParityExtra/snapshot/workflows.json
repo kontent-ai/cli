@@ -1,0 +1,64 @@
+[
+  {
+    "codename": "default",
+    "name": "Default",
+    "scopes": [
+      {
+        "content_types": [
+          {
+            "codename": "landing_page"
+          }
+        ],
+        "collections": [
+          {
+            "codename": "marketing"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "codename": "draft",
+        "name": "Draft",
+        "color": "sky-blue",
+        "transitions_to": [
+          {
+            "step": {
+              "codename": "review"
+            }
+          }
+        ],
+        "role_ids": []
+      },
+      {
+        "codename": "review",
+        "name": "Review",
+        "color": "yellow",
+        "transitions_to": [
+          {
+            "step": {
+              "codename": "published"
+            }
+          },
+          {
+            "step": {
+              "codename": "archived"
+            }
+          }
+        ],
+        "role_ids": []
+      }
+    ],
+    "published_step": {
+      "codename": "published",
+      "name": "Published",
+      "unpublish_role_ids": [],
+      "create_new_version_role_ids": []
+    },
+    "archived_step": {
+      "codename": "archived",
+      "name": "Archived",
+      "role_ids": []
+    }
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "codename": "images",
+    "name": "Images",
+    "folders": [
+      {
+        "codename": "heroes",
+        "name": "Heroes",
+        "folders": []
+      }
+    ]
+  }
+]

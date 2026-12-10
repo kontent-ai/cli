@@ -1,0 +1,166 @@
+import type {
+  AssetContracts,
+  AssetFolderContracts,
+  CollectionContracts,
+  ContentItemContracts,
+  LanguageContracts,
+  ManagementClient,
+  PreviewContracts,
+  TaxonomyContracts,
+  WorkflowContracts,
+} from "@kontent-ai/management-sdk";
+
+import type { LogOptions } from "../../log.js";
+import type { SpaceContractWithRootItem } from "../../types/spaceContractOverrides.js";
+import { notNullOrUndefined } from "../../utils/typeguards.js";
+import { type SyncEntityName, syncEntities } from "./constants/entities.js";
+import { transformAssetFolderModel } from "./modelTransfomers/assetFolder.js";
+import { transformCollectionsModel } from "./modelTransfomers/collections.js";
+import { transformContentTypeSnippetsModel } from "./modelTransfomers/contentTypeSnippets.js";
+import { transformContentTypeModel } from "./modelTransfomers/contentTypes.js";
+import { transformLanguageModel } from "./modelTransfomers/language.js";
+import { transformLivePreviewModel } from "./modelTransfomers/livePreview.js";
+import { transformSpacesModel } from "./modelTransfomers/spaceTransformers.js";
+import { transformTaxonomyGroupsModel } from "./modelTransfomers/taxonomyGroups.js";
+import { transformWorkflowModel } from "./modelTransfomers/workflow.js";
+import type { SyncEntitiesInternal } from "./syncRun.js";
+import type {
+  ContentTypeSnippetsWithUnionElements,
+  ContentTypeWithUnionElements,
+} from "./types/contractModels.js";
+import type { FileContentModel } from "./types/fileContentModel.js";
+import { getRequiredIds } from "./utils/contentTypeHelpers.js";
+import {
+  fetchAssetFolders,
+  fetchCollections,
+  fetchContentTypeSnippets,
+  fetchContentTypes,
+  fetchLanguages,
+  fetchLivePreview,
+  fetchRequiredAssets,
+  fetchRequiredContentItems,
+  fetchSpaces,
+  fetchTaxonomies,
+  fetchWorkflows,
+} from "./utils/fetchers.js";
+
+export type EnvironmentModel = {
+  taxonomyGroups: ReadonlyArray<TaxonomyContracts.ITaxonomyContract>;
+  contentTypeSnippets: ReadonlyArray<ContentTypeSnippetsWithUnionElements>;
+  contentTypes: ReadonlyArray<ContentTypeWithUnionElements>;
+  collections: ReadonlyArray<CollectionContracts.ICollectionContract>;
+  livePreview: PreviewContracts.ILivePreviewConfigurationContract;
+  assetFolders: ReadonlyArray<AssetFolderContracts.IAssetFolderContract>;
+  spaces: ReadonlyArray<SpaceContractWithRootItem>;
+  assets: ReadonlyArray<AssetContracts.IAssetModelContract>;
+  items: ReadonlyArray<ContentItemContracts.IContentItemModelContract>;
+  languages: ReadonlyArray<LanguageContracts.ILanguageModelContract>;
+  workflows: ReadonlyArray<WorkflowContracts.IWorkflowContract>;
+};
+
+export const fetchModel = async (
+  client: ManagementClient,
+  entities: ReadonlySet<SyncEntityName> = new Set(syncEntities),
+): Promise<EnvironmentModel> => {
+  const contentTypes = entities.has("contentTypes")
+    ? ((await fetchContentTypes(client)) as unknown as ContentTypeWithUnionElements[])
+    : [];
+  const contentTypeSnippets = entities.has("contentTypeSnippets")
+    ? ((await fetchContentTypeSnippets(
+        client,
+      )) as unknown as ContentTypeSnippetsWithUnionElements[])
+    : [];
+
+  const taxonomies = entities.has("taxonomies") ? await fetchTaxonomies(client) : [];
+  const livePreview = entities.has("livePreview")
+    ? await fetchLivePreview(client)
+    : { status: "disabled" };
+  const assetFolders = entities.has("assetFolders") ? await fetchAssetFolders(client) : [];
+  const spaces = entities.has("spaces") ? await fetchSpaces(client) : [];
+  const collections = entities.has("collections") ? await fetchCollections(client) : [];
+  const languages = entities.has("languages") ? await fetchLanguages(client) : [];
+  const workflows = entities.has("workflows") ? await fetchWorkflows(client) : [];
+
+  const allIds = [...contentTypes, ...contentTypeSnippets].reduce<{
+    assetIds: Set<string>;
+    itemIds: Set<string>;
+  }>(
+    (previous, type) => {
+      const ids = getRequiredIds(type.elements);
+
+      return {
+        assetIds: new Set([...previous.assetIds, ...ids.assetIds]),
+        itemIds: new Set([...previous.itemIds, ...ids.itemIds]),
+      };
+    },
+    {
+      assetIds: new Set(),
+      itemIds: new Set(spaces.map((s) => s.root_item?.id).filter(notNullOrUndefined)),
+    },
+  );
+
+  const assets = await fetchRequiredAssets(client, Array.from(allIds.assetIds));
+  const items = await fetchRequiredContentItems(client, Array.from(allIds.itemIds));
+
+  return {
+    contentTypes,
+    contentTypeSnippets,
+    taxonomyGroups: taxonomies,
+    collections,
+    livePreview,
+    spaces,
+    assets,
+    items,
+    assetFolders,
+    languages,
+    workflows,
+  };
+};
+
+export const transformSyncModel = (
+  environmentModel: EnvironmentModel,
+  logOptions: LogOptions,
+): FileContentModel => {
+  const contentTypeModel = transformContentTypeModel(environmentModel, logOptions);
+  const contentTypeSnippetModel = transformContentTypeSnippetsModel(environmentModel, logOptions);
+  const taxonomyGroupsModel = transformTaxonomyGroupsModel(environmentModel.taxonomyGroups);
+  const collectionsModel = transformCollectionsModel(environmentModel.collections);
+  const livePreviewModel = transformLivePreviewModel(environmentModel);
+  const assetFoldersModel = environmentModel.assetFolders.map(transformAssetFolderModel);
+  const spacesModel = transformSpacesModel(environmentModel);
+  const languagesModel = transformLanguageModel(environmentModel.languages);
+  const workflowsModel = transformWorkflowModel(environmentModel);
+
+  return {
+    contentTypes: contentTypeModel,
+    contentTypeSnippets: contentTypeSnippetModel,
+    taxonomies: taxonomyGroupsModel,
+    collections: collectionsModel,
+    livePreview: livePreviewModel,
+    assetFolders: assetFoldersModel,
+    spaces: spacesModel,
+    languages: languagesModel,
+    workflows: workflowsModel,
+  };
+};
+
+export const filterModel = (
+  model: FileContentModel,
+  entities: SyncEntitiesInternal,
+): FileContentModel => ({
+  contentTypes: filterEntities(model.contentTypes, entities.contentTypes),
+  contentTypeSnippets: filterEntities(model.contentTypeSnippets, entities.contentTypeSnippets),
+  taxonomies: filterEntities(model.taxonomies, entities.taxonomies),
+  assetFolders: filterEntities(model.assetFolders, entities.assetFolders),
+  collections: filterEntities(model.collections, entities.collections),
+  spaces: filterEntities(model.spaces, entities.spaces),
+  languages: filterEntities(model.languages, entities.languages),
+  // When live preview sync is skipped, supply a default so diff produces no changes.
+  livePreview: entities.livePreview ? model.livePreview : { status: "disabled" },
+  workflows: filterEntities(model.workflows, entities.workflows),
+});
+
+const filterEntities = <T>(
+  arr: ReadonlyArray<T>,
+  filterFnc: ((e: T) => boolean) | undefined,
+): ReadonlyArray<T> => (filterFnc ? arr.filter(filterFnc) : []);

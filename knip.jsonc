@@ -11,6 +11,8 @@
   "ignoreIssues": {
     // Primitives kept whole on purpose, unused helpers included.
     "src/core/lib/option.ts": ["exports", "types"],
-    "src/core/lib/result.ts": ["exports", "types"]
+    "src/core/lib/result.ts": ["exports", "types"],
+    // A temporary copy of data-ops' snapshot code: its files stay whole, unused exports included, so they diff cleanly against data-ops.
+    "src/core/dataOpsSnapshot/**": ["exports", "types"]
   }
 }

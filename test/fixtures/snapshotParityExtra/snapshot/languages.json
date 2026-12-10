@@ -1,0 +1,17 @@
+[
+  {
+    "codename": "default",
+    "name": "English",
+    "is_active": true,
+    "is_default": true
+  },
+  {
+    "codename": "de",
+    "name": "German",
+    "is_active": true,
+    "is_default": false,
+    "fallback_language": {
+      "codename": "default"
+    }
+  }
+]

@@ -17,8 +17,8 @@ import {
 } from "../shared/commandOutcome.js";
 import { noEnvironmentAccessMessage } from "../shared/environmentAccess.js";
 import { formatAuthError } from "../shared/formatAuthError.js";
+import { invalidEnvIdMessage } from "../shared/invalidEnvIdMessage.js";
 import { sessionExpiredMessage } from "../shared/sessionExpired.js";
-import { invalidEnvIdMessage } from "./invalidEnvIdMessage.js";
 
 type SelectedEnvironment =
   | Readonly<{ kind: "verified"; envId: string; projectName: string; environmentName: string }>

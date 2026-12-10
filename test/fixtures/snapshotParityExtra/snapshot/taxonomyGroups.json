@@ -1,0 +1,13 @@
+[
+  {
+    "codename": "topic",
+    "name": "Topic",
+    "terms": [
+      {
+        "codename": "news",
+        "name": "News",
+        "terms": []
+      }
+    ]
+  }
+]

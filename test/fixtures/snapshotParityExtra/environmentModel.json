@@ -1,0 +1,303 @@
+{
+  "contentTypes": [
+    {
+      "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d01",
+      "codename": "landing_page",
+      "name": "Landing page",
+      "last_modified": "2026-11-02T08:00:00.0000000Z",
+      "content_groups": [],
+      "elements": [
+        {
+          "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d11",
+          "codename": "title",
+          "name": "Title",
+          "type": "text",
+          "guidelines": null,
+          "is_required": true,
+          "is_non_localizable": false,
+          "maximum_text_length": null,
+          "validation_regex": null,
+          "default": { "global": { "value": "Welcome" } }
+        },
+        {
+          "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d12",
+          "codename": "slug",
+          "name": "Slug",
+          "type": "url_slug",
+          "guidelines": null,
+          "is_required": false,
+          "is_non_localizable": false,
+          "depends_on": { "element": { "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d11" } },
+          "validation_regex": null
+        },
+        {
+          "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d13",
+          "codename": "color_picker",
+          "name": "Color picker",
+          "type": "custom",
+          "guidelines": null,
+          "is_required": false,
+          "is_non_localizable": false,
+          "source_url": "https://example.org/color-picker",
+          "json_parameters": "{\"palette\":\"brand\"}",
+          "allowed_elements": [{ "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d11" }]
+        },
+        {
+          "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d14",
+          "codename": "hero",
+          "name": "Hero",
+          "type": "asset",
+          "guidelines": null,
+          "is_required": false,
+          "is_non_localizable": false,
+          "asset_count_limit": { "value": 1, "condition": "at_most" },
+          "maximum_file_size": null,
+          "allowed_file_types": "adjustable",
+          "image_width_limit": null,
+          "image_height_limit": null,
+          "default": {
+            "global": {
+              "value": [
+                { "id": "a55e7000-0000-4000-8000-000000000001" },
+                { "id": "a55e7000-0000-4000-8000-0000000000dd" }
+              ]
+            }
+          }
+        },
+        {
+          "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d15",
+          "codename": "related",
+          "name": "Related",
+          "type": "modular_content",
+          "guidelines": null,
+          "is_required": false,
+          "is_non_localizable": false,
+          "item_count_limit": null,
+          "allowed_content_types": [{ "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d01" }],
+          "default": {
+            "global": {
+              "value": [
+                { "id": "17e30000-0000-4000-8000-000000000001" },
+                { "id": "17e30000-0000-4000-8000-0000000000dd" }
+              ]
+            }
+          }
+        },
+        {
+          "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d16",
+          "codename": "topic",
+          "name": "Topic",
+          "type": "taxonomy",
+          "guidelines": null,
+          "is_required": false,
+          "term_count_limit": null,
+          "taxonomy_group": { "id": "7a0e0000-0000-4000-8000-000000000001" },
+          "default": { "global": { "value": [{ "id": "7a0e0000-0000-4000-8000-000000000011" }] } }
+        },
+        {
+          "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d17",
+          "codename": "layout",
+          "name": "Layout",
+          "type": "multiple_choice",
+          "guidelines": null,
+          "is_required": false,
+          "is_non_localizable": false,
+          "mode": "single",
+          "options": [
+            { "id": "0b710000-0000-4000-8000-000000000001", "codename": "wide", "name": "Wide" },
+            { "id": "0b710000-0000-4000-8000-000000000002", "codename": "narrow", "name": "Narrow" }
+          ],
+          "default": { "global": { "value": [{ "id": "0b710000-0000-4000-8000-000000000002" }] } }
+        },
+        {
+          "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d18",
+          "codename": "editor_notes",
+          "type": "guidelines",
+          "guidelines": "<p>Start from the <a data-item-id=\"17e30000-0000-4000-8000-000000000001\">home page</a>, not the <a data-item-id=\"17e30000-0000-4000-8000-0000000000dd\">old one</a>.</p>\n<figure data-asset-id=\"a55e7000-0000-4000-8000-000000000001\"><img src=\"https://assets.example.org/hero.png\" data-asset-id=\"a55e7000-0000-4000-8000-000000000001\"></figure>"
+        },
+        {
+          "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d19",
+          "codename": "seo",
+          "type": "snippet",
+          "snippet": { "id": "5a1b0000-0000-4000-8000-000000000001" }
+        }
+      ]
+    }
+  ],
+  "contentTypeSnippets": [
+    {
+      "id": "5a1b0000-0000-4000-8000-000000000001",
+      "codename": "seo",
+      "name": "SEO",
+      "last_modified": "2026-11-02T08:00:00.0000000Z",
+      "elements": [
+        {
+          "id": "5a1b0000-0000-4000-8000-000000000011",
+          "codename": "seo__meta_title",
+          "name": "Meta title",
+          "type": "text",
+          "guidelines": null,
+          "is_required": false,
+          "is_non_localizable": false,
+          "maximum_text_length": { "value": 60, "applies_to": "characters" },
+          "validation_regex": null
+        }
+      ]
+    }
+  ],
+  "taxonomyGroups": [
+    {
+      "id": "7a0e0000-0000-4000-8000-000000000001",
+      "codename": "topic",
+      "name": "Topic",
+      "last_modified": "2026-11-02T08:00:00.0000000Z",
+      "terms": [
+        {
+          "id": "7a0e0000-0000-4000-8000-000000000011",
+          "codename": "news",
+          "name": "News",
+          "terms": []
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "00000000-0000-0000-0000-000000000000",
+      "codename": "default",
+      "name": "Default"
+    },
+    {
+      "id": "c0110000-0000-4000-8000-000000000001",
+      "codename": "marketing",
+      "name": "Marketing"
+    }
+  ],
+  "livePreview": {
+    "status": "enabled"
+  },
+  "spaces": [
+    {
+      "id": "5ace0000-0000-4000-8000-000000000001",
+      "codename": "website",
+      "name": "Website",
+      "web_spotlight_root_item": { "id": "17e30000-0000-4000-8000-000000000001" },
+      "root_item": { "id": "17e30000-0000-4000-8000-000000000001" },
+      "collections": [{ "id": "c0110000-0000-4000-8000-000000000001" }]
+    }
+  ],
+  "assets": [
+    {
+      "id": "a55e7000-0000-4000-8000-000000000001",
+      "codename": "hero_image",
+      "file_name": "hero.png",
+      "title": "Hero",
+      "size": 1024,
+      "type": "image/png",
+      "image_width": 1600,
+      "image_height": 900,
+      "url": "https://assets.example.org/hero.png",
+      "descriptions": [],
+      "last_modified": "2026-11-02T08:00:00.0000000Z",
+      "file_reference": { "id": "f11e0000-0000-4000-8000-000000000001", "type": "internal" }
+    }
+  ],
+  "items": [
+    {
+      "id": "17e30000-0000-4000-8000-000000000001",
+      "codename": "home",
+      "name": "Home",
+      "type": { "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d01" },
+      "collection": { "id": "c0110000-0000-4000-8000-000000000001" },
+      "sitemap_locations": [],
+      "last_modified": "2026-11-02T08:00:00.0000000Z"
+    }
+  ],
+  "assetFolders": [
+    {
+      "id": "f0100000-0000-4000-8000-000000000001",
+      "codename": "images",
+      "name": "Images",
+      "external_id": "images-folder",
+      "folders": [
+        {
+          "id": "f0100000-0000-4000-8000-000000000002",
+          "codename": "heroes",
+          "name": "Heroes",
+          "folders": []
+        }
+      ]
+    }
+  ],
+  "languages": [
+    {
+      "id": "00000000-0000-0000-0000-000000000000",
+      "codename": "default",
+      "name": "English",
+      "is_active": true,
+      "is_default": true,
+      "fallback_language": { "id": "00000000-0000-0000-0000-000000000000" }
+    },
+    {
+      "id": "1a090000-0000-4000-8000-000000000002",
+      "codename": "de",
+      "name": "German",
+      "external_id": "german",
+      "is_active": true,
+      "is_default": false,
+      "fallback_language": { "id": "00000000-0000-0000-0000-000000000000" }
+    }
+  ],
+  "workflows": [
+    {
+      "id": "00000000-0000-0000-0000-000000000000",
+      "codename": "default",
+      "name": "Default",
+      "scopes": [
+        {
+          "content_types": [{ "id": "7a1b6c2e-0d4f-4b8a-9c3e-1f2a3b4c5d01" }],
+          "collections": [{ "id": "c0110000-0000-4000-8000-000000000001" }]
+        }
+      ],
+      "steps": [
+        {
+          "id": "eee00000-0000-4000-8000-000000000001",
+          "codename": "draft",
+          "name": "Draft",
+          "color": "sky-blue",
+          "transitions_to": [{ "step": { "id": "eee00000-0000-4000-8000-000000000002" } }],
+          "role_ids": ["0001ec00-0000-4000-8000-000000000001"]
+        },
+        {
+          "id": "eee00000-0000-4000-8000-000000000002",
+          "codename": "review",
+          "name": "Review",
+          "color": "yellow",
+          "transitions_to": [
+            { "step": { "id": "c7b76c00-0000-4000-8000-000000000003" } },
+            { "step": { "id": "b4b00000-0000-4000-8000-000000000004" } }
+          ],
+          "role_ids": []
+        }
+      ],
+      "published_step": {
+        "id": "c7b76c00-0000-4000-8000-000000000003",
+        "codename": "published",
+        "name": "Published",
+        "unpublish_role_ids": ["0001ec00-0000-4000-8000-000000000001"],
+        "create_new_version_role_ids": []
+      },
+      "scheduled_step": {
+        "id": "9a80e000-0000-4000-8000-000000000005",
+        "codename": "scheduled",
+        "name": "Scheduled"
+      },
+      "archived_step": {
+        "id": "b4b00000-0000-4000-8000-000000000004",
+        "codename": "archived",
+        "name": "Archived",
+        "role_ids": []
+      }
+    }
+  ]
+}
